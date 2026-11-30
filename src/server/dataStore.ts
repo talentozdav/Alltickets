@@ -1,4 +1,6 @@
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 import QRCode from 'qrcode';
 import {
   EventItem,
@@ -17,6 +19,25 @@ import {
   Seat,
   SeatMap,
 } from '../types';
+import { sendOrderConfirmationEmail, sendTransferNotificationEmail } from './emailService';
+
+// Asynchronous Mutex for race-condition-free atomic ticket locking
+export class AsyncMutex {
+  private queue: (() => void)[] = [];
+  private locked = false;
+
+  public async acquire(): Promise<() => void> {
+    if (this.locked) {
+      await new Promise<void>((resolve) => this.queue.push(resolve));
+    }
+    this.locked = true;
+    return () => {
+      this.locked = false;
+      const next = this.queue.shift();
+      if (next) next();
+    };
+  }
+}
 
 // HMAC signing secret for ticket QR security tokens
 const TICKET_SIGNING_SECRET = process.env.TICKET_SIGNING_SECRET || 'alltickets-marketplace-secure-hmac-2026';
@@ -32,11 +53,82 @@ export class MarketplaceDataStore {
   public tickets: Map<string, DigitalTicket> = new Map();
   public auditLogs: AuditLogEntry[] = [];
   public promoCodes: Map<string, PromoCode> = new Map();
+  public userCredentials: Map<string, string> = new Map(); // email -> passwordHash
   public platformFeePercentage = 5.0; // 5%
   public platformFixedFeeCents = 150; // $1.50
 
+  private mutex = new AsyncMutex();
+  private dataDir = path.resolve(process.cwd(), '.data');
+  private storeFilePath = path.resolve(this.dataDir, 'marketplace_store.json');
+
   constructor() {
-    this.seedInitialData();
+    this.ensureDataDir();
+    const loaded = this.loadFromDisk();
+    if (!loaded) {
+      this.seedInitialData();
+      this.saveToDisk();
+    }
+  }
+
+  private ensureDataDir() {
+    try {
+      if (!fs.existsSync(this.dataDir)) {
+        fs.mkdirSync(this.dataDir, { recursive: true });
+      }
+    } catch (e) {
+      console.error('Failed to create .data directory:', e);
+    }
+  }
+
+  public saveToDisk() {
+    try {
+      const state = {
+        profiles: Array.from(this.profiles.entries()),
+        organizers: Array.from(this.organizers.entries()),
+        categories: Array.from(this.categories.entries()),
+        venues: Array.from(this.venues.entries()),
+        events: Array.from(this.events.entries()),
+        reservations: Array.from(this.reservations.entries()),
+        orders: Array.from(this.orders.entries()),
+        tickets: Array.from(this.tickets.entries()),
+        auditLogs: this.auditLogs,
+        promoCodes: Array.from(this.promoCodes.entries()),
+        userCredentials: Array.from(this.userCredentials.entries()),
+        platformFeePercentage: this.platformFeePercentage,
+        platformFixedFeeCents: this.platformFixedFeeCents,
+      };
+
+      const tmpFile = `${this.storeFilePath}.tmp`;
+      fs.writeFileSync(tmpFile, JSON.stringify(state, null, 2), 'utf-8');
+      fs.renameSync(tmpFile, this.storeFilePath);
+    } catch (err) {
+      // Non-fatal if filesystem is read-only in evaluation sandboxes
+    }
+  }
+
+  private loadFromDisk(): boolean {
+    try {
+      if (!fs.existsSync(this.storeFilePath)) return false;
+      const raw = fs.readFileSync(this.storeFilePath, 'utf-8');
+      const state = JSON.parse(raw);
+
+      this.profiles = new Map(state.profiles || []);
+      this.organizers = new Map(state.organizers || []);
+      this.categories = new Map(state.categories || []);
+      this.venues = new Map(state.venues || []);
+      this.events = new Map(state.events || []);
+      this.reservations = new Map(state.reservations || []);
+      this.orders = new Map(state.orders || []);
+      this.tickets = new Map(state.tickets || []);
+      this.auditLogs = state.auditLogs || [];
+      this.promoCodes = new Map(state.promoCodes || []);
+      this.userCredentials = new Map(state.userCredentials || []);
+      if (typeof state.platformFeePercentage === 'number') this.platformFeePercentage = state.platformFeePercentage;
+      if (typeof state.platformFixedFeeCents === 'number') this.platformFixedFeeCents = state.platformFixedFeeCents;
+      return true;
+    } catch (err) {
+      return false;
+    }
   }
 
   private seedInitialData() {
@@ -727,7 +819,7 @@ export class MarketplaceDataStore {
   }
 
   // --- CONCURRENCY-SAFE RESERVATION HOLD ENGINE ---
-  public createReservation(params: {
+  public async createReservation(params: {
     userId: string;
     eventId: string;
     items: {
@@ -735,101 +827,107 @@ export class MarketplaceDataStore {
       seatId?: string;
       quantity: number;
     }[];
-  }): { success: boolean; reservation?: ReservationHold; error?: string } {
-    this.cleanExpiredReservations();
+  }): Promise<{ success: boolean; reservation?: ReservationHold; error?: string }> {
+    const release = await this.mutex.acquire();
+    try {
+      this.cleanExpiredReservations();
 
-    const event = this.events.get(params.eventId);
-    if (!event) {
-      return { success: false, error: 'Event not found' };
-    }
-
-    if (event.status !== 'published') {
-      return { success: false, error: 'Event is not currently open for ticket purchases' };
-    }
-
-    // Check inventory availability atomically
-    for (const item of params.items) {
-      const ticketType = event.ticketTypes.find(t => t.id === item.ticketTypeId);
-      if (!ticketType) {
-        return { success: false, error: `Invalid ticket type: ${item.ticketTypeId}` };
-      }
-      const available = ticketType.totalInventory - (ticketType.reservedInventory + ticketType.soldInventory);
-      if (item.quantity > available) {
-        return { success: false, error: `Only ${available} tickets remaining for ${ticketType.name}` };
+      const event = this.events.get(params.eventId);
+      if (!event) {
+        return { success: false, error: 'Event not found' };
       }
 
-      // Check cinema seat collision
-      if (item.seatId && event.seatMap) {
-        const seat = event.seatMap.seats.find(s => s.id === item.seatId);
-        if (!seat) {
-          return { success: false, error: `Seat ${item.seatId} does not exist in auditorium plan` };
+      if (event.status !== 'published') {
+        return { success: false, error: 'Event is not currently open for ticket purchases' };
+      }
+
+      // Check inventory availability atomically
+      for (const item of params.items) {
+        const ticketType = event.ticketTypes.find(t => t.id === item.ticketTypeId);
+        if (!ticketType) {
+          return { success: false, error: `Invalid ticket type: ${item.ticketTypeId}` };
         }
-        if (seat.status !== 'available') {
-          return { success: false, error: `Seat Row ${seat.rowLabel}-${seat.seatNumber} is no longer available` };
+        const available = ticketType.totalInventory - (ticketType.reservedInventory + ticketType.soldInventory);
+        if (item.quantity > available) {
+          return { success: false, error: `Only ${available} tickets remaining for ${ticketType.name}` };
+        }
+
+        // Check cinema seat collision
+        if (item.seatId && event.seatMap) {
+          const seat = event.seatMap.seats.find(s => s.id === item.seatId);
+          if (!seat) {
+            return { success: false, error: `Seat ${item.seatId} does not exist in auditorium plan` };
+          }
+          if (seat.status !== 'available') {
+            return { success: false, error: `Seat Row ${seat.rowLabel}-${seat.seatNumber} is no longer available` };
+          }
         }
       }
-    }
 
-    // Lock inventory: increment reservedInventory & mark seat as reserved
-    const holdItems: ReservationHold['items'] = [];
-    let subtotalCents = 0;
-    let serviceFeeCents = 0;
+      // Lock inventory: increment reservedInventory & mark seat as reserved
+      const holdItems: ReservationHold['items'] = [];
+      let subtotalCents = 0;
+      let serviceFeeCents = 0;
 
-    for (const item of params.items) {
-      const ticketType = event.ticketTypes.find(t => t.id === item.ticketTypeId)!;
-      ticketType.reservedInventory += item.quantity;
+      for (const item of params.items) {
+        const ticketType = event.ticketTypes.find(t => t.id === item.ticketTypeId)!;
+        ticketType.reservedInventory += item.quantity;
 
-      let seatInfo: string | undefined = undefined;
-      let unitPrice = ticketType.priceCents;
+        let seatInfo: string | undefined = undefined;
+        let unitPrice = ticketType.priceCents;
 
-      if (item.seatId && event.seatMap) {
-        const seat = event.seatMap.seats.find(s => s.id === item.seatId)!;
-        seat.status = 'reserved';
-        seatInfo = `Row ${seat.rowLabel}, Seat ${seat.seatNumber} (${seat.tier.replace('_', ' ')})`;
-        unitPrice = seat.priceCents;
+        if (item.seatId && event.seatMap) {
+          const seat = event.seatMap.seats.find(s => s.id === item.seatId)!;
+          seat.status = 'reserved';
+          seatInfo = `Row ${seat.rowLabel}, Seat ${seat.seatNumber} (${seat.tier.replace('_', ' ')})`;
+          unitPrice = seat.priceCents;
+        }
+
+        const itemSubtotal = unitPrice * item.quantity;
+        const itemFee = Math.round((unitPrice * (this.platformFeePercentage / 100)) + this.platformFixedFeeCents) * item.quantity;
+
+        subtotalCents += itemSubtotal;
+        serviceFeeCents += itemFee;
+
+        holdItems.push({
+          ticketTypeId: ticketType.id,
+          ticketTypeName: ticketType.name,
+          seatId: item.seatId,
+          seatInfo,
+          quantity: item.quantity,
+          unitPriceCents: unitPrice,
+          feeCents: itemFee,
+        });
       }
 
-      const itemSubtotal = unitPrice * item.quantity;
-      const itemFee = Math.round((unitPrice * (this.platformFeePercentage / 100)) + this.platformFixedFeeCents) * item.quantity;
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString(); // 10 minute hold
+      const reservation: ReservationHold = {
+        id: `res-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        userId: params.userId,
+        eventId: params.eventId,
+        expiresAt,
+        items: holdItems,
+        subtotalCents,
+        serviceFeeCents,
+        totalCents: subtotalCents + serviceFeeCents,
+        currency: event.currency,
+      };
 
-      subtotalCents += itemSubtotal;
-      serviceFeeCents += itemFee;
+      this.reservations.set(reservation.id, reservation);
 
-      holdItems.push({
-        ticketTypeId: ticketType.id,
-        ticketTypeName: ticketType.name,
-        seatId: item.seatId,
-        seatInfo,
-        quantity: item.quantity,
-        unitPriceCents: unitPrice,
-        feeCents: itemFee,
-      });
+      this.recordAuditLog(
+        params.userId,
+        'RESERVATION_CREATED',
+        'Reservation',
+        reservation.id,
+        `Temporary hold placed on ${holdItems.length} items for event "${event.title}". Expires at ${expiresAt}`
+      );
+
+      this.saveToDisk();
+      return { success: true, reservation };
+    } finally {
+      release();
     }
-
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString(); // 10 minute hold
-    const reservation: ReservationHold = {
-      id: `res-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-      userId: params.userId,
-      eventId: params.eventId,
-      expiresAt,
-      items: holdItems,
-      subtotalCents,
-      serviceFeeCents,
-      totalCents: subtotalCents + serviceFeeCents,
-      currency: event.currency,
-    };
-
-    this.reservations.set(reservation.id, reservation);
-
-    this.recordAuditLog(
-      params.userId,
-      'RESERVATION_CREATED',
-      'Reservation',
-      reservation.id,
-      `Temporary hold placed on ${holdItems.length} items for event "${event.title}". Expires at ${expiresAt}`
-    );
-
-    return { success: true, reservation };
   }
 
   // --- RELEASE OR CLEANUP EXPIRED RESERVATIONS ---
@@ -874,309 +972,407 @@ export class MarketplaceDataStore {
     promoCode?: string;
     paymentIntentId?: string;
   }): Promise<{ success: boolean; order?: Order; tickets?: DigitalTicket[]; error?: string }> {
-    this.cleanExpiredReservations();
+    const release = await this.mutex.acquire();
+    try {
+      this.cleanExpiredReservations();
 
-    const reservation = this.reservations.get(params.reservationId);
-    if (!reservation) {
-      return { success: false, error: 'Reservation has expired or is invalid. Please select your tickets again.' };
-    }
-
-    const event = this.events.get(reservation.eventId);
-    if (!event) {
-      return { success: false, error: 'Event not found' };
-    }
-
-    // Apply promo code discount if valid
-    let discountCents = 0;
-    if (params.promoCode) {
-      const promo = this.promoCodes.get(params.promoCode.toUpperCase().trim());
-      if (promo && promo.active && new Date(promo.validUntil).getTime() > Date.now()) {
-        if (!promo.minSubtotalCents || reservation.subtotalCents >= promo.minSubtotalCents) {
-          discountCents = Math.round((reservation.subtotalCents * promo.discountPercentage) / 100);
-        }
-      }
-    }
-
-    const finalTotalCents = Math.max(0, reservation.subtotalCents + reservation.serviceFeeCents - discountCents);
-
-    // Atomically transfer reservedInventory to soldInventory & finalize seats
-    const orderItems: Order['items'] = [];
-    const generatedTickets: DigitalTicket[] = [];
-    const orderId = `ord-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-    const orderNumber = `AT-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
-
-    let ticketCounter = 1;
-    for (const item of reservation.items) {
-      const ticketType = event.ticketTypes.find(t => t.id === item.ticketTypeId);
-      if (ticketType) {
-        ticketType.reservedInventory = Math.max(0, ticketType.reservedInventory - item.quantity);
-        ticketType.soldInventory += item.quantity;
+      const reservation = this.reservations.get(params.reservationId);
+      if (!reservation) {
+        return { success: false, error: 'Reservation has expired or is invalid. Please select your tickets again.' };
       }
 
-      if (item.seatId && event.seatMap) {
-        const seat = event.seatMap.seats.find(s => s.id === item.seatId);
-        if (seat) {
-          seat.status = 'sold';
+      const event = this.events.get(reservation.eventId);
+      if (!event) {
+        return { success: false, error: 'Event not found' };
+      }
+
+      // Apply promo code discount if valid
+      let discountCents = 0;
+      if (params.promoCode) {
+        const promo = this.promoCodes.get(params.promoCode.toUpperCase().trim());
+        if (promo && promo.active && new Date(promo.validUntil).getTime() > Date.now()) {
+          if (!promo.minSubtotalCents || reservation.subtotalCents >= promo.minSubtotalCents) {
+            discountCents = Math.round((reservation.subtotalCents * promo.discountPercentage) / 100);
+          }
         }
       }
 
-      orderItems.push({
-        id: `oi-${Date.now()}-${ticketCounter}`,
-        orderId,
-        ticketTypeId: item.ticketTypeId,
-        ticketTypeName: item.ticketTypeName,
-        quantity: item.quantity,
-        unitPriceCents: item.unitPriceCents,
-        unitFeeCents: item.feeCents / item.quantity,
-        seatInfo: item.seatInfo,
-      });
+      const finalTotalCents = Math.max(0, reservation.subtotalCents + reservation.serviceFeeCents - discountCents);
 
-      // Generate individual digital tickets for each quantity
-      for (let q = 0; q < item.quantity; q++) {
-        const ticketId = `tkt-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
-        const qrToken = this.createCryptographicToken(ticketId, event.id, orderId);
-        const ticketNumber = `TKT-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${String(ticketCounter).padStart(2, '0')}`;
+      // Atomically transfer reservedInventory to soldInventory & finalize seats
+      const orderItems: Order['items'] = [];
+      const generatedTickets: DigitalTicket[] = [];
+      const orderId = `ord-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+      const orderNumber = `AT-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
 
-        const ticket: DigitalTicket = {
-          id: ticketId,
+      let ticketCounter = 1;
+      for (const item of reservation.items) {
+        const ticketType = event.ticketTypes.find(t => t.id === item.ticketTypeId);
+        if (ticketType) {
+          ticketType.reservedInventory = Math.max(0, ticketType.reservedInventory - item.quantity);
+          ticketType.soldInventory += item.quantity;
+        }
+
+        if (item.seatId && event.seatMap) {
+          const seat = event.seatMap.seats.find(s => s.id === item.seatId);
+          if (seat) {
+            seat.status = 'sold';
+          }
+        }
+
+        orderItems.push({
+          id: `oi-${Date.now()}-${ticketCounter}`,
           orderId,
-          orderNumber,
-          eventId: event.id,
-          eventTitle: event.title,
-          eventDate: event.startTime,
-          doorsOpenTime: event.doorsOpenTime,
-          venueName: event.venue.name,
-          venueAddress: event.venue.address,
-          city: event.venue.city,
-          country: event.venue.country,
           ticketTypeId: item.ticketTypeId,
           ticketTypeName: item.ticketTypeName,
-          userId: reservation.userId,
-          ticketNumber,
-          qrToken,
-          status: 'valid',
-          holderName: params.billingName,
-          holderEmail: params.billingEmail,
-          seatInfo: item.seatInfo || 'General Admission',
-          priceCents: item.unitPriceCents,
-          currency: event.currency,
-          entryInstructions: `Present this digital barcode at the main gate. Government-issued photo ID matching the name "${params.billingName}" may be requested at entry.`,
-          createdAt: new Date().toISOString(),
-        };
+          quantity: item.quantity,
+          unitPriceCents: item.unitPriceCents,
+          unitFeeCents: item.feeCents / item.quantity,
+          seatInfo: item.seatInfo,
+        });
 
-        // Generate QR code data URL
-        try {
-          ticket.qrDataUrl = await QRCode.toDataURL(qrToken, {
-            errorCorrectionLevel: 'H',
-            margin: 2,
-            width: 280,
-            color: { dark: '#111111', light: '#FFFFFF' },
-          });
-        } catch (e) {
-          console.error('Failed to generate QR data URL:', e);
+        // Generate individual digital tickets for each quantity
+        for (let q = 0; q < item.quantity; q++) {
+          const ticketId = `tkt-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+          const qrToken = this.createCryptographicToken(ticketId, event.id, orderId);
+          const ticketNumber = `TKT-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${String(ticketCounter).padStart(2, '0')}`;
+
+          const ticket: DigitalTicket = {
+            id: ticketId,
+            orderId,
+            orderNumber,
+            eventId: event.id,
+            eventTitle: event.title,
+            eventDate: event.startTime,
+            doorsOpenTime: event.doorsOpenTime,
+            venueName: event.venue?.name || 'AllTickets Partner Venue',
+            venueAddress: event.venue?.address || '100 Entertainment Way',
+            city: event.venue?.city || 'London',
+            country: event.venue?.country || 'United Kingdom',
+            ticketTypeId: item.ticketTypeId,
+            ticketTypeName: item.ticketTypeName,
+            userId: reservation.userId,
+            ticketNumber,
+            qrToken,
+            status: 'valid',
+            holderName: params.billingName,
+            holderEmail: params.billingEmail,
+            seatInfo: item.seatInfo || 'General Admission',
+            priceCents: item.unitPriceCents,
+            currency: event.currency,
+            entryInstructions: `Present this digital barcode at the main gate. Government-issued photo ID matching the name "${params.billingName}" may be requested at entry.`,
+            createdAt: new Date().toISOString(),
+          };
+
+          // Generate QR code data URL
+          try {
+            ticket.qrDataUrl = await QRCode.toDataURL(qrToken, {
+              errorCorrectionLevel: 'H',
+              margin: 2,
+              width: 280,
+              color: { dark: '#111111', light: '#FFFFFF' },
+            });
+          } catch (e) {
+            console.error('Failed to generate QR data URL:', e);
+          }
+
+          generatedTickets.push(ticket);
+          this.tickets.set(ticket.id, ticket);
+          ticketCounter++;
         }
-
-        generatedTickets.push(ticket);
-        this.tickets.set(ticket.id, ticket);
-        ticketCounter++;
       }
+
+      const order: Order = {
+        id: orderId,
+        userId: reservation.userId,
+        eventId: event.id,
+        eventTitle: event.title,
+        eventDate: event.startTime,
+        venueName: event.venue.name,
+        city: event.venue.city,
+        country: event.venue.country,
+        orderNumber,
+        status: 'paid',
+        currency: event.currency,
+        subtotalCents: reservation.subtotalCents,
+        serviceFeeCents: reservation.serviceFeeCents,
+        discountCents,
+        totalCents: finalTotalCents,
+        billingEmail: params.billingEmail,
+        billingName: params.billingName,
+        createdAt: new Date().toISOString(),
+        items: orderItems,
+        ticketIds: generatedTickets.map(t => t.id),
+      };
+
+      this.orders.set(order.id, order);
+      this.reservations.delete(params.reservationId);
+
+      this.recordAuditLog(
+        reservation.userId,
+        'ORDER_COMPLETED',
+        'Order',
+        order.id,
+        `Order ${order.orderNumber} successfully completed. ${generatedTickets.length} digital tickets issued. Total: ${event.currency} ${(finalTotalCents / 100).toFixed(2)}.`
+      );
+
+      this.saveToDisk();
+
+      // Dispatch confirmation email
+      sendOrderConfirmationEmail({
+        order,
+        tickets: generatedTickets,
+        toEmail: params.billingEmail,
+        toName: params.billingName,
+      }).catch(console.error);
+
+      return { success: true, order, tickets: generatedTickets };
+    } finally {
+      release();
     }
-
-    const order: Order = {
-      id: orderId,
-      userId: reservation.userId,
-      eventId: event.id,
-      eventTitle: event.title,
-      eventDate: event.startTime,
-      venueName: event.venue.name,
-      city: event.venue.city,
-      country: event.venue.country,
-      orderNumber,
-      status: 'paid',
-      currency: event.currency,
-      subtotalCents: reservation.subtotalCents,
-      serviceFeeCents: reservation.serviceFeeCents,
-      discountCents,
-      totalCents: finalTotalCents,
-      billingEmail: params.billingEmail,
-      billingName: params.billingName,
-      createdAt: new Date().toISOString(),
-      items: orderItems,
-      ticketIds: generatedTickets.map(t => t.id),
-    };
-
-    this.orders.set(order.id, order);
-    this.reservations.delete(params.reservationId);
-
-    this.recordAuditLog(
-      reservation.userId,
-      'ORDER_COMPLETED',
-      'Order',
-      order.id,
-      `Order ${order.orderNumber} successfully completed. ${generatedTickets.length} digital tickets issued. Total: ${event.currency} ${(finalTotalCents / 100).toFixed(2)}.`
-    );
-
-    return { success: true, order, tickets: generatedTickets };
   }
 
   // --- STAFF TICKET SCANNING & CHECK-IN ENGINE ---
-  public verifyAndCheckInTicket(params: {
+  public async verifyAndCheckInTicket(params: {
     qrToken: string;
     eventId?: string;
     staffId?: string;
     staffName?: string;
-  }): CheckInVerificationResult {
-    const token = params.qrToken.trim();
-    let foundTicket: DigitalTicket | undefined;
+  }): Promise<CheckInVerificationResult> {
+    const release = await this.mutex.acquire();
+    try {
+      const token = params.qrToken.trim();
+      let foundTicket: DigitalTicket | undefined;
 
-    for (const t of this.tickets.values()) {
-      if (t.qrToken === token || t.ticketNumber.toUpperCase() === token.toUpperCase()) {
-        foundTicket = t;
-        break;
+      for (const t of this.tickets.values()) {
+        if (t.qrToken === token || t.ticketNumber.toUpperCase() === token.toUpperCase()) {
+          foundTicket = t;
+          break;
+        }
       }
-    }
 
-    if (!foundTicket) {
+      if (!foundTicket) {
+        this.recordAuditLog(
+          params.staffId,
+          'SCAN_FAILED_INVALID_TOKEN',
+          'Ticket',
+          'UNKNOWN',
+          `Scanner rejected invalid ticket code or token: "${token.substring(0, 16)}..."`
+        );
+        return {
+          valid: false,
+          status: 'invalid_token',
+          message: 'Invalid ticket token or unrecognized QR code. Entry refused.',
+        };
+      }
+
+      // Check event match if eventId specified
+      if (params.eventId && foundTicket.eventId !== params.eventId) {
+        const scannedEvent = this.events.get(foundTicket.eventId);
+        return {
+          valid: false,
+          status: 'wrong_event',
+          message: `Ticket is for a different event: "${scannedEvent?.title || 'Unknown Event'}". Entry refused.`,
+          ticket: foundTicket,
+        };
+      }
+
+      // Check status
+      if (foundTicket.status === 'checked_in') {
+        return {
+          valid: false,
+          status: 'already_checked_in',
+          message: `DUPLICATE ENTRY ALERT: This ticket was already checked in at ${foundTicket.checkedInAt || 'prior time'}. Entry refused.`,
+          ticket: foundTicket,
+          previouslyCheckedInAt: foundTicket.checkedInAt,
+        };
+      }
+
+      if (foundTicket.status === 'refunded') {
+        return {
+          valid: false,
+          status: 'refunded',
+          message: 'This ticket was refunded and cancelled. Entry refused.',
+          ticket: foundTicket,
+        };
+      }
+
+      if (foundTicket.status === 'cancelled') {
+        return {
+          valid: false,
+          status: 'cancelled',
+          message: 'This ticket was revoked or cancelled by the event organizer. Entry refused.',
+          ticket: foundTicket,
+        };
+      }
+
+      // Atomically mark checked in
+      const checkInTime = new Date().toISOString();
+      foundTicket.status = 'checked_in';
+      foundTicket.checkedInAt = checkInTime;
+
       this.recordAuditLog(
         params.staffId,
-        'SCAN_FAILED_INVALID_TOKEN',
+        'TICKET_CHECKED_IN',
         'Ticket',
-        'UNKNOWN',
-        `Scanner rejected invalid ticket code or token: "${token.substring(0, 16)}..."`
+        foundTicket.id,
+        `Ticket #${foundTicket.ticketNumber} (${foundTicket.holderName}) successfully checked in by staff "${params.staffName || 'Gate Agent'}" at ${checkInTime}.`
       );
-      return {
-        valid: false,
-        status: 'invalid_token',
-        message: 'Invalid ticket token or unrecognized QR code. Entry refused.',
-      };
-    }
 
-    // Check event match if eventId specified
-    if (params.eventId && foundTicket.eventId !== params.eventId) {
-      const scannedEvent = this.events.get(foundTicket.eventId);
+      this.saveToDisk();
+
       return {
-        valid: false,
-        status: 'wrong_event',
-        message: `Ticket is for a different event: "${scannedEvent?.title || 'Unknown Event'}". Entry refused.`,
+        valid: true,
+        status: 'valid',
+        message: `ENTRY GRANTED · ${foundTicket.holderName} · ${foundTicket.seatInfo || foundTicket.ticketTypeName}`,
         ticket: foundTicket,
+        checkedInAt: checkInTime,
       };
+    } finally {
+      release();
     }
-
-    // Check status
-    if (foundTicket.status === 'checked_in') {
-      return {
-        valid: false,
-        status: 'already_checked_in',
-        message: `DUPLICATE ENTRY ALERT: This ticket was already checked in at ${foundTicket.checkedInAt || 'prior time'}. Entry refused.`,
-        ticket: foundTicket,
-        previouslyCheckedInAt: foundTicket.checkedInAt,
-      };
-    }
-
-    if (foundTicket.status === 'refunded') {
-      return {
-        valid: false,
-        status: 'refunded',
-        message: 'This ticket was refunded and cancelled. Entry refused.',
-        ticket: foundTicket,
-      };
-    }
-
-    if (foundTicket.status === 'cancelled') {
-      return {
-        valid: false,
-        status: 'cancelled',
-        message: 'This ticket was revoked or cancelled by the event organizer. Entry refused.',
-        ticket: foundTicket,
-      };
-    }
-
-    // Atomically mark checked in
-    const checkInTime = new Date().toISOString();
-    foundTicket.status = 'checked_in';
-    foundTicket.checkedInAt = checkInTime;
-
-    this.recordAuditLog(
-      params.staffId,
-      'TICKET_CHECKED_IN',
-      'Ticket',
-      foundTicket.id,
-      `Ticket #${foundTicket.ticketNumber} (${foundTicket.holderName}) successfully checked in by staff "${params.staffName || 'Gate Agent'}" at ${checkInTime}.`
-    );
-
-    return {
-      valid: true,
-      status: 'valid',
-      message: `ENTRY GRANTED · ${foundTicket.holderName} · ${foundTicket.seatInfo || foundTicket.ticketTypeName}`,
-      ticket: foundTicket,
-      checkedInAt: checkInTime,
-    };
   }
 
   // --- TICKET TRANSFER ENGINE ---
-  public transferTicket(params: {
+  public async transferTicket(params: {
     ticketId: string;
     fromUserId: string;
     toEmail: string;
     toName: string;
-  }): { success: boolean; ticket?: DigitalTicket; error?: string } {
-    const ticket = this.tickets.get(params.ticketId);
-    if (!ticket) return { success: false, error: 'Ticket not found' };
-    if (ticket.userId !== params.fromUserId) return { success: false, error: 'Unauthorized ticket transfer attempt' };
-    if (ticket.status !== 'valid') return { success: false, error: `Cannot transfer ticket with status: ${ticket.status}` };
+  }): Promise<{ success: boolean; ticket?: DigitalTicket; error?: string }> {
+    const release = await this.mutex.acquire();
+    try {
+      const ticket = this.tickets.get(params.ticketId);
+      if (!ticket) return { success: false, error: 'Ticket not found' };
+      if (ticket.userId !== params.fromUserId) return { success: false, error: 'Unauthorized ticket transfer attempt' };
+      if (ticket.status !== 'valid') return { success: false, error: `Cannot transfer ticket with status: ${ticket.status}` };
 
-    ticket.holderName = params.toName;
-    ticket.holderEmail = params.toEmail;
-    // Generate new QR token to invalidate the previous barcode
-    ticket.qrToken = this.createCryptographicToken(ticket.id, ticket.eventId, ticket.orderId);
+      const oldHolder = ticket.holderName;
+      ticket.holderName = params.toName;
+      ticket.holderEmail = params.toEmail;
+      // Generate new QR token to invalidate the previous barcode
+      ticket.qrToken = this.createCryptographicToken(ticket.id, ticket.eventId, ticket.orderId);
 
-    // Update QR data url asynchronously
-    QRCode.toDataURL(ticket.qrToken, { errorCorrectionLevel: 'H', margin: 2, width: 280 })
-      .then(url => { ticket.qrDataUrl = url; })
-      .catch(console.error);
+      // Update QR data url
+      try {
+        ticket.qrDataUrl = await QRCode.toDataURL(ticket.qrToken, {
+          errorCorrectionLevel: 'H',
+          margin: 2,
+          width: 280,
+          color: { dark: '#111111', light: '#FFFFFF' },
+        });
+      } catch (err) {
+        console.error('Error refreshing QR on transfer', err);
+      }
 
-    this.recordAuditLog(
-      params.fromUserId,
-      'TICKET_TRANSFERRED',
-      'Ticket',
-      ticket.id,
-      `Ticket #${ticket.ticketNumber} transferred to ${params.toName} (${params.toEmail}). Token re-keyed.`
-    );
+      this.recordAuditLog(
+        params.fromUserId,
+        'TICKET_TRANSFERRED',
+        'Ticket',
+        ticket.id,
+        `Ticket #${ticket.ticketNumber} transferred from ${oldHolder} to ${params.toName} (${params.toEmail}). Token re-keyed.`
+      );
 
-    return { success: true, ticket };
+      this.saveToDisk();
+
+      sendTransferNotificationEmail({
+        ticket,
+        fromName: oldHolder,
+        toEmail: params.toEmail,
+        toName: params.toName,
+      }).catch(console.error);
+
+      return { success: true, ticket };
+    } finally {
+      release();
+    }
   }
 
   // --- REQUEST REFUND ENGINE ---
-  public requestRefund(params: {
+  public async requestRefund(params: {
     ticketId: string;
     userId: string;
     reason: string;
-  }): { success: boolean; message?: string; error?: string } {
-    const ticket = this.tickets.get(params.ticketId);
-    if (!ticket) return { success: false, error: 'Ticket not found' };
-    if (ticket.userId !== params.userId) return { success: false, error: 'Unauthorized' };
-    if (ticket.status !== 'valid') return { success: false, error: 'Only unused valid tickets can be refunded' };
+  }): Promise<{ success: boolean; message?: string; error?: string }> {
+    const release = await this.mutex.acquire();
+    try {
+      const ticket = this.tickets.get(params.ticketId);
+      if (!ticket) return { success: false, error: 'Ticket not found' };
+      if (ticket.userId !== params.userId) return { success: false, error: 'Unauthorized' };
+      if (ticket.status !== 'valid') return { success: false, error: 'Only unused valid tickets can be refunded' };
 
-    ticket.status = 'refunded';
+      ticket.status = 'refunded';
 
-    // Release sold count on ticket type
-    const event = this.events.get(ticket.eventId);
-    if (event) {
-      const type = event.ticketTypes.find(t => t.id === ticket.ticketTypeId);
-      if (type) {
-        type.soldInventory = Math.max(0, type.soldInventory - 1);
+      // Release sold count on ticket type
+      const event = this.events.get(ticket.eventId);
+      if (event) {
+        const type = event.ticketTypes.find(t => t.id === ticket.ticketTypeId);
+        if (type) {
+          type.soldInventory = Math.max(0, type.soldInventory - 1);
+        }
       }
+
+      this.recordAuditLog(
+        params.userId,
+        'TICKET_REFUNDED',
+        'Ticket',
+        ticket.id,
+        `Ticket #${ticket.ticketNumber} marked as refunded. Reason: ${params.reason}. Inventory restored.`
+      );
+
+      this.saveToDisk();
+      return { success: true, message: `Ticket #${ticket.ticketNumber} has been refunded and cancelled.` };
+    } finally {
+      release();
     }
+  }
 
-    this.recordAuditLog(
-      params.userId,
-      'TICKET_REFUNDED',
-      'Ticket',
-      ticket.id,
-      `Ticket #${ticket.ticketNumber} marked as refunded. Reason: ${params.reason}. Inventory restored.`
-    );
+  // --- USER AUTHENTICATION & GDPR COMPLIANCE ---
+  public registerUser(profile: Profile, passwordHash: string): Profile {
+    this.profiles.set(profile.id, profile);
+    this.userCredentials.set(profile.email.toLowerCase().trim(), passwordHash);
+    this.saveToDisk();
+    return profile;
+  }
 
-    return { success: true, message: `Ticket #${ticket.ticketNumber} has been refunded and cancelled.` };
+  public getUserByEmail(email: string): Profile | undefined {
+    const norm = email.toLowerCase().trim();
+    for (const p of this.profiles.values()) {
+      if (p.email.toLowerCase() === norm) return p;
+    }
+    return undefined;
+  }
+
+  public getUserById(id: string): Profile | undefined {
+    return this.profiles.get(id);
+  }
+
+  public getPasswordHash(email: string): string | undefined {
+    return this.userCredentials.get(email.toLowerCase().trim());
+  }
+
+  public deleteUser(userId: string): boolean {
+    const profile = this.profiles.get(userId);
+    if (!profile) return false;
+
+    this.profiles.delete(userId);
+    this.userCredentials.delete(profile.email.toLowerCase().trim());
+    this.recordAuditLog(userId, 'GDPR_USER_DELETED', 'Profile', userId, `User ${profile.email} account deleted per GDPR/CCPA request.`);
+    this.saveToDisk();
+    return true;
+  }
+
+  public getUserFullExport(userId: string): any {
+    const profile = this.profiles.get(userId);
+    const userOrders = Array.from(this.orders.values()).filter(o => o.userId === userId);
+    const userTickets = Array.from(this.tickets.values()).filter(t => t.userId === userId);
+
+    return {
+      exportedAt: new Date().toISOString(),
+      profile,
+      orders: userOrders,
+      tickets: userTickets,
+    };
   }
 
   // --- ORGANIZER STATS ---

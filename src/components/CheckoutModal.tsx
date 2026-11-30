@@ -80,11 +80,20 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     setErrorMessage(null);
 
     try {
+      // 1. Create server-side payment intent
+      const intent = await api.createPaymentIntent({
+        reservationId: reservation.id,
+        billingEmail: billingEmail.trim(),
+        promoCode: appliedPromo?.code,
+      });
+
+      // 2. Authorize and issue tickets with verified payment intent ID
       const res = await api.checkout({
         reservationId: reservation.id,
         billingName: billingName.trim(),
         billingEmail: billingEmail.trim(),
         promoCode: appliedPromo?.code,
+        paymentIntentId: intent.paymentIntentId,
       });
 
       onSuccess(res.order, res.tickets);

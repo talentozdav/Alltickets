@@ -16,7 +16,8 @@ import {
   Share2,
   AlertCircle,
   SlidersHorizontal,
-  Mail
+  Mail,
+  Download
 } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { EventCard } from './components/EventCard';
@@ -28,6 +29,7 @@ import { RefundModal } from './components/RefundModal';
 import { StaffScannerView } from './components/StaffScannerView';
 import { OrganizerPortal } from './components/OrganizerPortal';
 import { AdminPortal } from './components/AdminPortal';
+import { AdminClaimModal } from './components/AdminClaimModal';
 import { Footer } from './components/Footer';
 import { PoliciesModal } from './components/PoliciesModal';
 import {
@@ -73,12 +75,30 @@ export default function App() {
 
   // Modals
   const [showCheckoutModal, setShowCheckoutModal] = useState(false);
+  const [showAdminClaimModal, setShowAdminClaimModal] = useState(false);
   const [inspectingTicket, setInspectingTicket] = useState<DigitalTicket | null>(null);
   const [transferringTicket, setTransferringTicket] = useState<DigitalTicket | null>(null);
   const [refundingTicket, setRefundingTicket] = useState<DigitalTicket | null>(null);
   const [activePolicyModal, setActivePolicyModal] = useState<'terms' | 'privacy' | 'refund' | 'transfer' | 'organizer' | null>(null);
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
   const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [gdprMessage, setGdprMessage] = useState<string | null>(null);
+
+  const handleRoleChange = async (role: UserRole) => {
+    if (role === 'admin') {
+      setShowAdminClaimModal(true);
+      return;
+    }
+    try {
+      const res = await api.switchRole(role);
+      setUserRole(res.profile.role);
+      if (role === 'organizer') setCurrentView('organizer');
+      else if (role === 'staff') setCurrentView('scanner');
+      else if (role === 'customer') setCurrentView('wallet');
+    } catch (err) {
+      console.error('Failed to switch role session:', err);
+    }
+  };
 
   // Initial Data Load
   useEffect(() => {
@@ -228,7 +248,7 @@ export default function App() {
         selectedCity={selectedCity}
         onCityChange={setSelectedCity}
         userRole={userRole}
-        onRoleChange={setUserRole}
+        onRoleChange={handleRoleChange}
         ticketCount={tickets.filter(t => t.status === 'valid').length}
       />
 
@@ -838,13 +858,39 @@ export default function App() {
                 </p>
               </div>
 
-              <button
-                onClick={() => handleNavigate('discover')}
-                className="py-2 px-4 border border-[#EAEAEA] rounded-xl hover:bg-slate-50 text-xs font-semibold text-[#111111]"
-              >
-                Browse More Events
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={async () => {
+                    try {
+                      await api.exportUserData();
+                      setGdprMessage('Personal data archive exported successfully per GDPR/CCPA.');
+                      setTimeout(() => setGdprMessage(null), 4000);
+                    } catch (e: any) {
+                      alert(e.message || 'Export failed');
+                    }
+                  }}
+                  className="py-2 px-3 border border-[#EAEAEA] rounded-xl hover:bg-slate-50 text-xs font-semibold text-[#111111] flex items-center gap-1.5"
+                  title="Export personal data archive per GDPR / CCPA"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#717171]" />
+                  <span>Export Data</span>
+                </button>
+
+                <button
+                  onClick={() => handleNavigate('discover')}
+                  className="py-2 px-4 border border-[#EAEAEA] rounded-xl hover:bg-slate-50 text-xs font-semibold text-[#111111]"
+                >
+                  Browse More Events
+                </button>
+              </div>
             </div>
+
+            {gdprMessage && (
+              <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 rounded-xl flex items-center gap-2">
+                <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>{gdprMessage}</span>
+              </div>
+            )}
 
             {tickets.length === 0 ? (
               <div className="py-16 text-center space-y-3">
@@ -1002,6 +1048,17 @@ export default function App() {
         <PoliciesModal
           policyType={activePolicyModal}
           onClose={() => setActivePolicyModal(null)}
+        />
+      )}
+
+      {showAdminClaimModal && (
+        <AdminClaimModal
+          onClose={() => setShowAdminClaimModal(false)}
+          onSuccess={() => {
+            setUserRole('admin');
+            setCurrentView('admin');
+            setShowAdminClaimModal(false);
+          }}
         />
       )}
 

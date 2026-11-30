@@ -1,0 +1,2166 @@
+{
+  "profiles": [
+    [
+      "usr-customer-1",
+      {
+        "id": "usr-customer-1",
+        "email": "customer@alltickets.store",
+        "fullName": "Alexander Wright",
+        "role": "customer",
+        "avatarUrl": "",
+        "phone": "+1 (555) 234-8901",
+        "country": "United States",
+        "preferredCurrency": "USD",
+        "createdAt": "2026-04-01T08:00:00Z"
+      }
+    ]
+  ],
+  "organizers": [
+    [
+      "org-1",
+      {
+        "id": "org-1",
+        "profileId": "usr-org-1",
+        "businessName": "Vanguard Live Global",
+        "businessEmail": "contact@vanguardlive.com",
+        "organizationType": "company",
+        "country": "United States",
+        "businessAddress": "350 5th Ave, New York, NY 10118",
+        "taxId": "US-94827103",
+        "verificationStatus": "verified",
+        "stripeAccountId": "acct_1N9xLiveUnited01",
+        "commissionRatePercentage": 5,
+        "createdAt": "2026-01-10T10:00:00Z"
+      }
+    ],
+    [
+      "org-2",
+      {
+        "id": "org-2",
+        "profileId": "usr-org-2",
+        "businessName": "Lumière Theatrical & Film Group",
+        "businessEmail": "screenings@lumieretheatre.co.uk",
+        "organizationType": "company",
+        "country": "United Kingdom",
+        "businessAddress": "10 Shaftesbury Ave, London W1D 7ED",
+        "taxId": "GB-38491029",
+        "verificationStatus": "verified",
+        "stripeAccountId": "acct_1N9xLumiereFilm02",
+        "commissionRatePercentage": 5,
+        "createdAt": "2026-02-14T09:00:00Z"
+      }
+    ],
+    [
+      "org-3",
+      {
+        "id": "org-3",
+        "profileId": "usr-org-3",
+        "businessName": "Apex VIP Fan Experiences LLC",
+        "businessEmail": "concierge@apexvip.com",
+        "organizationType": "company",
+        "country": "United States",
+        "businessAddress": "9000 Sunset Blvd, West Hollywood, CA 90069",
+        "taxId": "US-77182944",
+        "verificationStatus": "verified",
+        "stripeAccountId": "acct_1N9xApexVIP03",
+        "commissionRatePercentage": 6,
+        "createdAt": "2026-03-01T11:00:00Z"
+      }
+    ]
+  ],
+  "categories": [
+    [
+      "cat-1",
+      {
+        "id": "cat-1",
+        "slug": "concerts",
+        "name": "Concerts & Live Music",
+        "description": "World tours, arena spectacles, and intimate live performances.",
+        "iconName": "Music"
+      }
+    ],
+    [
+      "cat-2",
+      {
+        "id": "cat-2",
+        "slug": "cinema",
+        "name": "Cinema & Screenings",
+        "description": "Exclusive premieres, 70mm screenings, and reserved luxury recliner theatres.",
+        "iconName": "Film"
+      }
+    ],
+    [
+      "cat-3",
+      {
+        "id": "cat-3",
+        "slug": "celebrity-experiences",
+        "name": "Celebrity Meet & Greets",
+        "description": "Exclusive 1-on-1 photo ops, VIP lounge access, and signed memorabilia.",
+        "iconName": "Star"
+      }
+    ],
+    [
+      "cat-4",
+      {
+        "id": "cat-4",
+        "slug": "festivals",
+        "name": "Music Festivals",
+        "description": "Multi-day summer festivals, electronic soundscapes, and outdoor stages.",
+        "iconName": "Sparkles"
+      }
+    ],
+    [
+      "cat-5",
+      {
+        "id": "cat-5",
+        "slug": "theatre",
+        "name": "Theatre & Performing Arts",
+        "description": "Broadway productions, West End plays, classical opera, and dance.",
+        "iconName": "Ticket"
+      }
+    ],
+    [
+      "cat-6",
+      {
+        "id": "cat-6",
+        "slug": "comedy",
+        "name": "Comedy & Stand-up",
+        "description": "World-renowned comedians, stand-up tours, and improv showcases.",
+        "iconName": "Smile"
+      }
+    ]
+  ],
+  "venues": [
+    [
+      "ven-1",
+      {
+        "id": "ven-1",
+        "name": "Madison Square Arena",
+        "slug": "madison-square-arena",
+        "address": "4 Pennsylvania Plaza",
+        "city": "New York",
+        "country": "United States",
+        "postalCode": "10001",
+        "timezone": "America/New_York",
+        "capacity": 19500,
+        "latitude": 40.7505,
+        "longitude": -73.9934
+      }
+    ],
+    [
+      "ven-2",
+      {
+        "id": "ven-2",
+        "name": "The Royal Lumière Cinema",
+        "slug": "the-royal-lumiere",
+        "address": "14 Leicester Square",
+        "city": "London",
+        "country": "United Kingdom",
+        "postalCode": "WC2H 7NA",
+        "timezone": "Europe/London",
+        "capacity": 48,
+        "latitude": 51.5107,
+        "longitude": -0.1298
+      }
+    ],
+    [
+      "ven-3",
+      {
+        "id": "ven-3",
+        "name": "Grand Palais Garnier",
+        "slug": "grand-palais-garnier",
+        "address": "Place de l'Opéra",
+        "city": "Paris",
+        "country": "France",
+        "postalCode": "75009",
+        "timezone": "Europe/Paris",
+        "capacity": 1979,
+        "latitude": 48.8719,
+        "longitude": 2.3316
+      }
+    ],
+    [
+      "ven-4",
+      {
+        "id": "ven-4",
+        "name": "Tempelhof Arena Park",
+        "slug": "tempelhof-arena-park",
+        "address": "Tempelhofer Damm 1-7",
+        "city": "Berlin",
+        "country": "Germany",
+        "postalCode": "12101",
+        "timezone": "Europe/Berlin",
+        "capacity": 35000,
+        "latitude": 52.4731,
+        "longitude": 13.4039
+      }
+    ],
+    [
+      "ven-5",
+      {
+        "id": "ven-5",
+        "name": "The Regency Beverly Hills",
+        "slug": "the-regency-beverly-hills",
+        "address": "9850 Wilshire Blvd",
+        "city": "Los Angeles",
+        "country": "United States",
+        "postalCode": "90210",
+        "timezone": "America/Los_Angeles",
+        "capacity": 120,
+        "latitude": 34.0673,
+        "longitude": -118.4138
+      }
+    ]
+  ],
+  "events": [
+    [
+      "evt-1",
+      {
+        "id": "evt-1",
+        "organizerId": "org-1",
+        "organizerName": "Vanguard Live Global",
+        "categoryId": "cat-1",
+        "categorySlug": "concerts",
+        "categoryName": "Concerts & Live Music",
+        "venueId": "ven-1",
+        "venue": {
+          "id": "ven-1",
+          "name": "Madison Square Arena",
+          "slug": "madison-square-arena",
+          "address": "4 Pennsylvania Plaza",
+          "city": "New York",
+          "country": "United States",
+          "postalCode": "10001",
+          "timezone": "America/New_York",
+          "capacity": 19500,
+          "latitude": 40.7505,
+          "longitude": -73.9934
+        },
+        "title": "The Solstice World Stadium Tour: Midnight Echoes",
+        "slug": "the-solstice-world-tour-midnight-echoes",
+        "shortDescription": "The defining stadium concert spectacle of 2026 with monumental visual architecture.",
+        "description": "Experience the international stadium phenomenon that has captivated over 1.2 million spectators worldwide. Featuring 360-degree acoustic staging, synchronized stadium light arrays, and exclusive live arrangements of chart-topping anthems.",
+        "performer": "Elena Vance & The Northern Symphony",
+        "imageUrl": "/src/assets/images/hero_stadium_concert_1796004031787.jpg",
+        "status": "published",
+        "startTime": "2026-12-18T20:00:00Z",
+        "endTime": "2026-12-18T23:30:00Z",
+        "doorsOpenTime": "2026-12-18T18:00:00Z",
+        "ageRestriction": "All Ages (Under 16 accompanied by adult)",
+        "currency": "USD",
+        "isSeated": false,
+        "featured": true,
+        "policies": "Mobile ticket barcode entry only. Clear bag policy enforced. No professional camera rigs without media credential.",
+        "startingPriceCents": 9500,
+        "tags": [
+          "Trending",
+          "Stadium",
+          "World Tour"
+        ],
+        "ticketTypes": [
+          {
+            "id": "tkt-type-101",
+            "eventId": "evt-1",
+            "name": "General Admission Floor",
+            "description": "Standing access to the main arena floor directly fronting the B-stage.",
+            "priceCents": 9500,
+            "feeCents": 625,
+            "totalInventory": 3000,
+            "reservedInventory": 14,
+            "soldInventory": 2450,
+            "maxPerOrder": 6
+          },
+          {
+            "id": "tkt-type-102",
+            "eventId": "evt-1",
+            "name": "Lower Bowl Reserved Tier 1",
+            "description": "Prime elevated sightlines with cushioned arena seating in Sections 106-112.",
+            "priceCents": 16500,
+            "feeCents": 975,
+            "totalInventory": 1800,
+            "reservedInventory": 8,
+            "soldInventory": 1680,
+            "maxPerOrder": 6
+          },
+          {
+            "id": "tkt-type-103",
+            "eventId": "evt-1",
+            "name": "Ultra VIP Diamond Soundcheck Experience",
+            "description": "Early priority entry, private acoustic soundcheck access, commemorative laminate pass, and VIP lounge hospitality.",
+            "priceCents": 38500,
+            "feeCents": 1850,
+            "totalInventory": 150,
+            "reservedInventory": 2,
+            "soldInventory": 138,
+            "maxPerOrder": 4
+          }
+        ]
+      }
+    ],
+    [
+      "evt-2",
+      {
+        "id": "evt-2",
+        "organizerId": "org-2",
+        "organizerName": "Lumière Theatrical & Film Group",
+        "categoryId": "cat-2",
+        "categorySlug": "cinema",
+        "categoryName": "Cinema & Screenings",
+        "venueId": "ven-2",
+        "venue": {
+          "id": "ven-2",
+          "name": "The Royal Lumière Cinema",
+          "slug": "the-royal-lumiere",
+          "address": "14 Leicester Square",
+          "city": "London",
+          "country": "United Kingdom",
+          "postalCode": "WC2H 7NA",
+          "timezone": "Europe/London",
+          "capacity": 48,
+          "latitude": 51.5107,
+          "longitude": -0.1298
+        },
+        "title": "Red Carpet Gala Premiere: \"The Glass Horizon\" (70mm Dolby Laser)",
+        "slug": "glass-horizon-70mm-gala-premiere",
+        "shortDescription": "Exclusive world premiere screening with director Q&A and reserved leather recliners.",
+        "description": "Join academy-recognized filmmakers and the lead ensemble cast for the premiere screening of the visionary sci-fi epic \"The Glass Horizon\". Presented in uncompressed 70mm Dolby Vision laser format with Dolby Atmos immersive sound, followed by an in-person 40-minute post-screening conversation.",
+        "performer": "Directed by Eliza Reed · Starring Julian Hayes & Camille Moreau",
+        "imageUrl": "/src/assets/images/cinema_film_premiere_1796004031092.jpg",
+        "status": "published",
+        "startTime": "2026-12-14T19:30:00Z",
+        "endTime": "2026-12-14T23:00:00Z",
+        "doorsOpenTime": "2026-12-14T18:45:00Z",
+        "ageRestriction": "BBFC 15 (Valid photo ID required)",
+        "currency": "GBP",
+        "isSeated": true,
+        "featured": true,
+        "policies": "Formal evening attire recommended. No photography or audio recording during screening. Red carpet arrival commences 45 minutes prior.",
+        "startingPriceCents": 2400,
+        "tags": [
+          "Premiere",
+          "70mm",
+          "Director Q&A"
+        ],
+        "seatMap": {
+          "id": "smap-cinema-1",
+          "venueId": "ven-2",
+          "name": "Auditorium 1 — Dolby Cinema & Laser Projection",
+          "auditoriumName": "Screen 1",
+          "rows": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F"
+          ],
+          "cols": 8,
+          "seats": [
+            {
+              "id": "seat-A1",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "A",
+              "seatNumber": 1,
+              "tier": "standard",
+              "priceCents": 2400,
+              "status": "available"
+            },
+            {
+              "id": "seat-A2",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "A",
+              "seatNumber": 2,
+              "tier": "standard",
+              "priceCents": 2400,
+              "status": "available"
+            },
+            {
+              "id": "seat-A3",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "A",
+              "seatNumber": 3,
+              "tier": "standard",
+              "priceCents": 2400,
+              "status": "available"
+            },
+            {
+              "id": "seat-A4",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "A",
+              "seatNumber": 4,
+              "tier": "standard",
+              "priceCents": 2400,
+              "status": "available"
+            },
+            {
+              "id": "seat-A5",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "A",
+              "seatNumber": 5,
+              "tier": "standard",
+              "priceCents": 2400,
+              "status": "available"
+            },
+            {
+              "id": "seat-A6",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "A",
+              "seatNumber": 6,
+              "tier": "standard",
+              "priceCents": 2400,
+              "status": "available"
+            },
+            {
+              "id": "seat-A7",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "A",
+              "seatNumber": 7,
+              "tier": "standard",
+              "priceCents": 2400,
+              "status": "available"
+            },
+            {
+              "id": "seat-A8",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "A",
+              "seatNumber": 8,
+              "tier": "standard",
+              "priceCents": 2400,
+              "status": "available"
+            },
+            {
+              "id": "seat-B1",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "B",
+              "seatNumber": 1,
+              "tier": "standard",
+              "priceCents": 2400,
+              "status": "available"
+            },
+            {
+              "id": "seat-B2",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "B",
+              "seatNumber": 2,
+              "tier": "standard",
+              "priceCents": 2400,
+              "status": "available"
+            },
+            {
+              "id": "seat-B3",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "B",
+              "seatNumber": 3,
+              "tier": "standard",
+              "priceCents": 2400,
+              "status": "available"
+            },
+            {
+              "id": "seat-B4",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "B",
+              "seatNumber": 4,
+              "tier": "standard",
+              "priceCents": 2400,
+              "status": "available"
+            },
+            {
+              "id": "seat-B5",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "B",
+              "seatNumber": 5,
+              "tier": "standard",
+              "priceCents": 2400,
+              "status": "available"
+            },
+            {
+              "id": "seat-B6",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "B",
+              "seatNumber": 6,
+              "tier": "standard",
+              "priceCents": 2400,
+              "status": "available"
+            },
+            {
+              "id": "seat-B7",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "B",
+              "seatNumber": 7,
+              "tier": "standard",
+              "priceCents": 2400,
+              "status": "available"
+            },
+            {
+              "id": "seat-B8",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "B",
+              "seatNumber": 8,
+              "tier": "standard",
+              "priceCents": 2400,
+              "status": "available"
+            },
+            {
+              "id": "seat-C1",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "C",
+              "seatNumber": 1,
+              "tier": "premium",
+              "priceCents": 3200,
+              "status": "available"
+            },
+            {
+              "id": "seat-C2",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "C",
+              "seatNumber": 2,
+              "tier": "premium",
+              "priceCents": 3200,
+              "status": "available"
+            },
+            {
+              "id": "seat-C3",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "C",
+              "seatNumber": 3,
+              "tier": "premium",
+              "priceCents": 3200,
+              "status": "available"
+            },
+            {
+              "id": "seat-C4",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "C",
+              "seatNumber": 4,
+              "tier": "premium",
+              "priceCents": 3200,
+              "status": "available"
+            },
+            {
+              "id": "seat-C5",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "C",
+              "seatNumber": 5,
+              "tier": "premium",
+              "priceCents": 3200,
+              "status": "available"
+            },
+            {
+              "id": "seat-C6",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "C",
+              "seatNumber": 6,
+              "tier": "premium",
+              "priceCents": 3200,
+              "status": "available"
+            },
+            {
+              "id": "seat-C7",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "C",
+              "seatNumber": 7,
+              "tier": "premium",
+              "priceCents": 3200,
+              "status": "available"
+            },
+            {
+              "id": "seat-C8",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "C",
+              "seatNumber": 8,
+              "tier": "premium",
+              "priceCents": 3200,
+              "status": "available"
+            },
+            {
+              "id": "seat-D1",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "D",
+              "seatNumber": 1,
+              "tier": "premium",
+              "priceCents": 3200,
+              "status": "available"
+            },
+            {
+              "id": "seat-D2",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "D",
+              "seatNumber": 2,
+              "tier": "premium",
+              "priceCents": 3200,
+              "status": "available"
+            },
+            {
+              "id": "seat-D3",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "D",
+              "seatNumber": 3,
+              "tier": "premium",
+              "priceCents": 3200,
+              "status": "available"
+            },
+            {
+              "id": "seat-D4",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "D",
+              "seatNumber": 4,
+              "tier": "premium",
+              "priceCents": 3200,
+              "status": "sold"
+            },
+            {
+              "id": "seat-D5",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "D",
+              "seatNumber": 5,
+              "tier": "premium",
+              "priceCents": 3200,
+              "status": "sold"
+            },
+            {
+              "id": "seat-D6",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "D",
+              "seatNumber": 6,
+              "tier": "premium",
+              "priceCents": 3200,
+              "status": "available"
+            },
+            {
+              "id": "seat-D7",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "D",
+              "seatNumber": 7,
+              "tier": "premium",
+              "priceCents": 3200,
+              "status": "available"
+            },
+            {
+              "id": "seat-D8",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "D",
+              "seatNumber": 8,
+              "tier": "premium",
+              "priceCents": 3200,
+              "status": "available"
+            },
+            {
+              "id": "seat-E1",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "E",
+              "seatNumber": 1,
+              "tier": "vip_recliner",
+              "priceCents": 4500,
+              "status": "available"
+            },
+            {
+              "id": "seat-E2",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "E",
+              "seatNumber": 2,
+              "tier": "vip_recliner",
+              "priceCents": 4500,
+              "status": "available"
+            },
+            {
+              "id": "seat-E3",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "E",
+              "seatNumber": 3,
+              "tier": "vip_recliner",
+              "priceCents": 4500,
+              "status": "sold"
+            },
+            {
+              "id": "seat-E4",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "E",
+              "seatNumber": 4,
+              "tier": "vip_recliner",
+              "priceCents": 4500,
+              "status": "available"
+            },
+            {
+              "id": "seat-E5",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "E",
+              "seatNumber": 5,
+              "tier": "vip_recliner",
+              "priceCents": 4500,
+              "status": "available"
+            },
+            {
+              "id": "seat-E6",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "E",
+              "seatNumber": 6,
+              "tier": "vip_recliner",
+              "priceCents": 4500,
+              "status": "available"
+            },
+            {
+              "id": "seat-E7",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "E",
+              "seatNumber": 7,
+              "tier": "vip_recliner",
+              "priceCents": 4500,
+              "status": "available"
+            },
+            {
+              "id": "seat-E8",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "E",
+              "seatNumber": 8,
+              "tier": "vip_recliner",
+              "priceCents": 4500,
+              "status": "available"
+            },
+            {
+              "id": "seat-F1",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "F",
+              "seatNumber": 1,
+              "tier": "vip_recliner",
+              "priceCents": 4500,
+              "status": "available"
+            },
+            {
+              "id": "seat-F2",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "F",
+              "seatNumber": 2,
+              "tier": "vip_recliner",
+              "priceCents": 4500,
+              "status": "available"
+            },
+            {
+              "id": "seat-F3",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "F",
+              "seatNumber": 3,
+              "tier": "vip_recliner",
+              "priceCents": 4500,
+              "status": "available"
+            },
+            {
+              "id": "seat-F4",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "F",
+              "seatNumber": 4,
+              "tier": "vip_recliner",
+              "priceCents": 4500,
+              "status": "available"
+            },
+            {
+              "id": "seat-F5",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "F",
+              "seatNumber": 5,
+              "tier": "vip_recliner",
+              "priceCents": 4500,
+              "status": "available"
+            },
+            {
+              "id": "seat-F6",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "F",
+              "seatNumber": 6,
+              "tier": "vip_recliner",
+              "priceCents": 4500,
+              "status": "available"
+            },
+            {
+              "id": "seat-F7",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "F",
+              "seatNumber": 7,
+              "tier": "vip_recliner",
+              "priceCents": 4500,
+              "status": "available"
+            },
+            {
+              "id": "seat-F8",
+              "seatMapId": "smap-cinema-1",
+              "rowLabel": "F",
+              "seatNumber": 8,
+              "tier": "vip_recliner",
+              "priceCents": 4500,
+              "status": "available"
+            }
+          ]
+        },
+        "ticketTypes": [
+          {
+            "id": "tkt-type-201",
+            "eventId": "evt-2",
+            "name": "Standard Auditorium Seat",
+            "description": "Unobstructed center-view auditorium seating with Dolby Atmos audio balance.",
+            "priceCents": 2400,
+            "feeCents": 250,
+            "totalInventory": 24,
+            "reservedInventory": 0,
+            "soldInventory": 0,
+            "maxPerOrder": 4
+          },
+          {
+            "id": "tkt-type-202",
+            "eventId": "evt-2",
+            "name": "Premium Club Seat",
+            "description": "Spacious high-back club chairs with extra legroom in central acoustic sweet-spot rows C & D.",
+            "priceCents": 3200,
+            "feeCents": 300,
+            "totalInventory": 16,
+            "reservedInventory": 0,
+            "soldInventory": 2,
+            "maxPerOrder": 4
+          },
+          {
+            "id": "tkt-type-203",
+            "eventId": "evt-2",
+            "name": "VIP Recliner & Reception Pass",
+            "description": "Motorized leather recliner seating in Rows E & F, paired with champagne premiere lounge access and signed program brochure.",
+            "priceCents": 4500,
+            "feeCents": 400,
+            "totalInventory": 16,
+            "reservedInventory": 0,
+            "soldInventory": 1,
+            "maxPerOrder": 4
+          }
+        ]
+      }
+    ],
+    [
+      "evt-3",
+      {
+        "id": "evt-3",
+        "organizerId": "org-3",
+        "organizerName": "Apex VIP Fan Experiences LLC",
+        "categoryId": "cat-3",
+        "categorySlug": "celebrity-experiences",
+        "categoryName": "Celebrity Meet & Greets",
+        "venueId": "ven-5",
+        "venue": {
+          "id": "ven-5",
+          "name": "The Regency Beverly Hills",
+          "slug": "the-regency-beverly-hills",
+          "address": "9850 Wilshire Blvd",
+          "city": "Los Angeles",
+          "country": "United States",
+          "postalCode": "90210",
+          "timezone": "America/Los_Angeles",
+          "capacity": 120,
+          "latitude": 34.0673,
+          "longitude": -118.4138
+        },
+        "title": "Intimate Artist Lounge & 1-on-1 Meet & Greet: Marcus Sterling",
+        "slug": "marcus-sterling-vip-artist-lounge",
+        "shortDescription": "Strictly limited capacity 50-guest salon, professional portrait op, and signed custom vinyl.",
+        "description": "An unprecedented encounter with Grammy-winning songwriter and producer Marcus Sterling. Hosted in the private Regency Suite, guests enjoy craft cocktails, acoustic unreleased demos, direct conversation, and a professional studio portrait session with Marcus.",
+        "performer": "Marcus Sterling (Grammy Winner 2024 & 2025)",
+        "imageUrl": "/src/assets/images/celebrity_vip_lounge_1796004032515.jpg",
+        "status": "published",
+        "startTime": "2026-12-22T19:00:00Z",
+        "endTime": "2026-12-22T22:00:00Z",
+        "doorsOpenTime": "2026-12-22T18:30:00Z",
+        "ageRestriction": "21+ Only (Government photo ID strictly checked)",
+        "currency": "USD",
+        "isSeated": false,
+        "featured": true,
+        "policies": "Non-transferable without 48-hour organizer authorization. One professional photo per ticket holder taken by platform photographer (digital delivered within 24h).",
+        "startingPriceCents": 45000,
+        "tags": [
+          "Exclusive",
+          "Meet & Greet",
+          "Limited 50 Passes"
+        ],
+        "ticketTypes": [
+          {
+            "id": "tkt-type-301",
+            "eventId": "evt-3",
+            "name": "VIP Reception & Acoustic Session",
+            "description": "Cocktail hour, acoustic performance, and Q&A discussion.",
+            "priceCents": 45000,
+            "feeCents": 2200,
+            "totalInventory": 35,
+            "reservedInventory": 1,
+            "soldInventory": 28,
+            "maxPerOrder": 2
+          },
+          {
+            "id": "tkt-type-302",
+            "eventId": "evt-3",
+            "name": "The Platinum Encounter: 1-on-1 Photo & Signed Master Disc",
+            "description": "Direct 5-minute personal meet, professional studio portrait, signed archival pressing, and all VIP reception privileges.",
+            "priceCents": 85000,
+            "feeCents": 3800,
+            "totalInventory": 15,
+            "reservedInventory": 1,
+            "soldInventory": 12,
+            "maxPerOrder": 2
+          }
+        ]
+      }
+    ],
+    [
+      "evt-4",
+      {
+        "id": "evt-4",
+        "organizerId": "org-1",
+        "organizerName": "Vanguard Live Global",
+        "categoryId": "cat-4",
+        "categorySlug": "festivals",
+        "categoryName": "Music Festivals",
+        "venueId": "ven-4",
+        "venue": {
+          "id": "ven-4",
+          "name": "Tempelhof Arena Park",
+          "slug": "tempelhof-arena-park",
+          "address": "Tempelhofer Damm 1-7",
+          "city": "Berlin",
+          "country": "Germany",
+          "postalCode": "12101",
+          "timezone": "Europe/Berlin",
+          "capacity": 35000,
+          "latitude": 52.4731,
+          "longitude": 13.4039
+        },
+        "title": "Klangwerk Berlin 2027: Avant-Garde Electronic & Light Festival",
+        "slug": "klangwerk-berlin-electronic-festival-2027",
+        "shortDescription": "3 outdoor stages, 48 international techno & ambient pioneers, 36 hours non-stop.",
+        "description": "Berlin's historic airfield grounds transformed into an extraordinary cathedral of sound and light. Features world-leading audio fidelity across 3 spatial sound stages, monumental kinetic laser pavilions, and 48 curated live acts.",
+        "performer": "Kollektiv Turmstrasse · Jon Hopkins (Live) · Bicep · Paula Temple",
+        "imageUrl": "/src/assets/images/festival_live_stage_1796004033090.jpg",
+        "status": "published",
+        "startTime": "2027-05-28T14:00:00Z",
+        "endTime": "2027-05-30T06:00:00Z",
+        "doorsOpenTime": "2027-05-28T12:00:00Z",
+        "ageRestriction": "18+ Only",
+        "currency": "EUR",
+        "isSeated": false,
+        "featured": true,
+        "policies": "Multi-day RFID wristband entry. Re-entry permitted. Safe space awareness team on-site 24/7.",
+        "startingPriceCents": 14500,
+        "tags": [
+          "Festival",
+          "Electronic",
+          "Weekend Pass"
+        ],
+        "ticketTypes": [
+          {
+            "id": "tkt-type-401",
+            "eventId": "evt-4",
+            "name": "Early Bird Weekend Pass (3-Day)",
+            "description": "Full 3-day access to all 3 stages from Friday 14:00 to Sunday night.",
+            "priceCents": 14500,
+            "feeCents": 850,
+            "totalInventory": 2000,
+            "reservedInventory": 12,
+            "soldInventory": 1980,
+            "maxPerOrder": 4
+          },
+          {
+            "id": "tkt-type-402",
+            "eventId": "evt-4",
+            "name": "General Admission Weekend Pass",
+            "description": "Standard 3-day festival admission.",
+            "priceCents": 18500,
+            "feeCents": 1050,
+            "totalInventory": 8000,
+            "reservedInventory": 25,
+            "soldInventory": 4120,
+            "maxPerOrder": 6
+          },
+          {
+            "id": "tkt-type-403",
+            "eventId": "evt-4",
+            "name": "VIP Backstage Pavilion & Fast Track",
+            "description": "Dedicated express entrance, elevated viewing decks on Stage 1 & 2, artist lounge access, and private restroom facilities.",
+            "priceCents": 32000,
+            "feeCents": 1600,
+            "totalInventory": 500,
+            "reservedInventory": 4,
+            "soldInventory": 390,
+            "maxPerOrder": 4
+          }
+        ]
+      }
+    ],
+    [
+      "evt-5",
+      {
+        "id": "evt-5",
+        "organizerId": "org-2",
+        "organizerName": "Lumière Theatrical & Film Group",
+        "categoryId": "cat-5",
+        "categorySlug": "theatre",
+        "categoryName": "Theatre & Performing Arts",
+        "venueId": "ven-3",
+        "venue": {
+          "id": "ven-3",
+          "name": "Grand Palais Garnier",
+          "slug": "grand-palais-garnier",
+          "address": "Place de l'Opéra",
+          "city": "Paris",
+          "country": "France",
+          "postalCode": "75009",
+          "timezone": "Europe/Paris",
+          "capacity": 1979,
+          "latitude": 48.8719,
+          "longitude": 2.3316
+        },
+        "title": "La Tragedia di Verona: Dramatic Opera Production in Four Acts",
+        "slug": "la-tragedia-di-verona-palais-garnier",
+        "shortDescription": "Spectacular contemporary staging of the Italian masterpiece in Paris' grandest opera house.",
+        "description": "Under the opulent chandeliers of the Palais Garnier, international maestro Alessandro Conti conducts the Paris Philharmonic Orchestra in an unforgettable rendering of Romeo & Juliet's operatic legacy. Featuring world-renowned soprano Hélène de Saint-Amand.",
+        "performer": "Orchestre Philharmonique de Paris · Cond. Alessandro Conti",
+        "imageUrl": "/src/assets/images/theatre_grand_stage_1796004033718.jpg",
+        "status": "published",
+        "startTime": "2027-01-15T19:30:00Z",
+        "endTime": "2027-01-15T22:45:00Z",
+        "doorsOpenTime": "2027-01-15T18:45:00Z",
+        "ageRestriction": "Ages 8+ (Evening dress code requested)",
+        "currency": "EUR",
+        "isSeated": true,
+        "featured": false,
+        "policies": "Late arrivals will not be admitted until intermission. Cloakroom available in the main foyer.",
+        "startingPriceCents": 7500,
+        "tags": [
+          "Opera",
+          "Historic Hall",
+          "Classical"
+        ],
+        "ticketTypes": [
+          {
+            "id": "tkt-type-501",
+            "eventId": "evt-5",
+            "name": "Balcony & Upper Circle",
+            "description": "Panoramic grand views of the stage and Marc Chagall ceiling.",
+            "priceCents": 7500,
+            "feeCents": 500,
+            "totalInventory": 450,
+            "reservedInventory": 2,
+            "soldInventory": 410,
+            "maxPerOrder": 4
+          },
+          {
+            "id": "tkt-type-502",
+            "eventId": "evt-5",
+            "name": "Parterre Orchestra Stall",
+            "description": "Ground floor orchestra seats with unmatched acoustic warmth and direct sightlines.",
+            "priceCents": 15500,
+            "feeCents": 950,
+            "totalInventory": 380,
+            "reservedInventory": 4,
+            "soldInventory": 320,
+            "maxPerOrder": 4
+          },
+          {
+            "id": "tkt-type-503",
+            "eventId": "evt-5",
+            "name": "Royal Loge Box (Private 4-Person Salon)",
+            "description": "Exclusive velvet-draped private box with champagne service prior to curtain rise.",
+            "priceCents": 28000,
+            "feeCents": 1500,
+            "totalInventory": 40,
+            "reservedInventory": 0,
+            "soldInventory": 34,
+            "maxPerOrder": 4
+          }
+        ]
+      }
+    ],
+    [
+      "evt-concurrency-1796047017571",
+      {
+        "id": "evt-concurrency-1796047017571",
+        "title": "High-Demand Concert Finale",
+        "slug": "high-demand-concert-finale",
+        "categoryId": "cat-concerts",
+        "venueId": "ven-1",
+        "organizerId": "org-1",
+        "description": "High demand stress test event",
+        "fullDescription": "Testing race conditions under simultaneous ticket purchase spikes.",
+        "status": "published",
+        "currency": "USD",
+        "minPriceCents": 15000,
+        "ageRestriction": "All Ages",
+        "heroImage": "https://images.unsplash.com/photo-1540039155733-5bb30b53aa14",
+        "galleryImages": [],
+        "tags": [
+          "Live",
+          "Rock"
+        ],
+        "highlights": [
+          "Exclusive"
+        ],
+        "isFeatured": true,
+        "isTrending": true,
+        "isExclusive": true,
+        "performers": [
+          "Headliner Band"
+        ],
+        "startDateTime": "2026-12-01T13:56:57.571Z",
+        "endDateTime": "2026-12-01T14:56:57.571Z",
+        "doorsOpenTime": "18:00",
+        "createdAt": "2026-11-30T13:56:57.571Z",
+        "updatedAt": "2026-11-30T13:56:57.571Z",
+        "ticketTypes": [
+          {
+            "id": "tt-scarce",
+            "eventId": "evt-concurrency-1796047017571",
+            "name": "Last Available Golden Circle",
+            "description": "Only 1 seat remains in the entire house",
+            "priceCents": 15000,
+            "currency": "USD",
+            "totalInventory": 1,
+            "reservedInventory": 1,
+            "soldInventory": 0,
+            "maxPerOrder": 1,
+            "minPerOrder": 1,
+            "tier": "vip",
+            "benefits": [
+              "Front row view"
+            ]
+          }
+        ]
+      }
+    ],
+    [
+      "evt-concurrency-1796047053615",
+      {
+        "id": "evt-concurrency-1796047053615",
+        "title": "High-Demand Concert Finale",
+        "slug": "high-demand-concert-finale",
+        "categoryId": "cat-concerts",
+        "categorySlug": "concerts",
+        "categoryName": "Concerts & Live Music",
+        "venueId": "ven-1",
+        "venue": {
+          "id": "ven-1",
+          "name": "Madison Square Garden",
+          "slug": "madison-square-garden",
+          "address": "4 Pennsylvania Plaza",
+          "city": "New York",
+          "country": "United States",
+          "timezone": "America/New_York",
+          "capacity": 20000
+        },
+        "organizerId": "org-1",
+        "organizerName": "Live Global Entertainment Inc.",
+        "shortDescription": "High demand stress test event",
+        "description": "Testing race conditions under simultaneous ticket purchase spikes.",
+        "status": "published",
+        "currency": "USD",
+        "minPriceCents": 15000,
+        "ageRestriction": "All Ages",
+        "imageUrl": "https://images.unsplash.com/photo-1540039155733-5bb30b53aa14",
+        "tags": [
+          "Live",
+          "Rock"
+        ],
+        "highlights": [
+          "Exclusive"
+        ],
+        "isFeatured": true,
+        "isTrending": true,
+        "isExclusive": true,
+        "performer": "Headliner Band",
+        "startTime": "2026-12-01T13:57:33.615Z",
+        "endTime": "2026-12-01T14:57:33.615Z",
+        "doorsOpenTime": "18:00",
+        "createdAt": "2026-11-30T13:57:33.615Z",
+        "updatedAt": "2026-11-30T13:57:33.615Z",
+        "ticketTypes": [
+          {
+            "id": "tt-scarce",
+            "eventId": "evt-concurrency-1796047053615",
+            "name": "Last Available Golden Circle",
+            "description": "Only 1 seat remains in the entire house",
+            "priceCents": 15000,
+            "feeCents": 900,
+            "currency": "USD",
+            "totalInventory": 1,
+            "reservedInventory": 0,
+            "soldInventory": 1,
+            "maxPerOrder": 1
+          }
+        ]
+      }
+    ],
+    [
+      "evt-concurrency-1796047086077",
+      {
+        "id": "evt-concurrency-1796047086077",
+        "title": "High-Demand Concert Finale",
+        "slug": "high-demand-concert-finale",
+        "categoryId": "cat-concerts",
+        "categorySlug": "concerts",
+        "categoryName": "Concerts & Live Music",
+        "venueId": "ven-1",
+        "venue": {
+          "id": "ven-1",
+          "name": "Madison Square Garden",
+          "slug": "madison-square-garden",
+          "address": "4 Pennsylvania Plaza",
+          "city": "New York",
+          "country": "United States",
+          "timezone": "America/New_York",
+          "capacity": 20000
+        },
+        "organizerId": "org-1",
+        "organizerName": "Live Global Entertainment Inc.",
+        "shortDescription": "High demand stress test event",
+        "description": "Testing race conditions under simultaneous ticket purchase spikes.",
+        "status": "published",
+        "currency": "USD",
+        "minPriceCents": 15000,
+        "ageRestriction": "All Ages",
+        "imageUrl": "https://images.unsplash.com/photo-1540039155733-5bb30b53aa14",
+        "tags": [
+          "Live",
+          "Rock"
+        ],
+        "highlights": [
+          "Exclusive"
+        ],
+        "isFeatured": true,
+        "isTrending": true,
+        "isExclusive": true,
+        "performer": "Headliner Band",
+        "startTime": "2026-12-01T13:58:06.077Z",
+        "endTime": "2026-12-01T14:58:06.078Z",
+        "doorsOpenTime": "18:00",
+        "createdAt": "2026-11-30T13:58:06.078Z",
+        "updatedAt": "2026-11-30T13:58:06.078Z",
+        "ticketTypes": [
+          {
+            "id": "tt-scarce",
+            "eventId": "evt-concurrency-1796047086077",
+            "name": "Last Available Golden Circle",
+            "description": "Only 1 seat remains in the entire house",
+            "priceCents": 15000,
+            "feeCents": 900,
+            "currency": "USD",
+            "totalInventory": 1,
+            "reservedInventory": 0,
+            "soldInventory": 1,
+            "maxPerOrder": 1
+          }
+        ]
+      }
+    ],
+    [
+      "evt-concurrency-1796047104586",
+      {
+        "id": "evt-concurrency-1796047104586",
+        "title": "High-Demand Concert Finale",
+        "slug": "high-demand-concert-finale",
+        "categoryId": "cat-concerts",
+        "categorySlug": "concerts",
+        "categoryName": "Concerts & Live Music",
+        "venueId": "ven-1",
+        "venue": {
+          "id": "ven-1",
+          "name": "Madison Square Garden",
+          "slug": "madison-square-garden",
+          "address": "4 Pennsylvania Plaza",
+          "city": "New York",
+          "country": "United States",
+          "timezone": "America/New_York",
+          "capacity": 20000
+        },
+        "organizerId": "org-1",
+        "organizerName": "Live Global Entertainment Inc.",
+        "shortDescription": "High demand stress test event",
+        "description": "Testing race conditions under simultaneous ticket purchase spikes.",
+        "status": "published",
+        "currency": "USD",
+        "minPriceCents": 15000,
+        "ageRestriction": "All Ages",
+        "imageUrl": "https://images.unsplash.com/photo-1540039155733-5bb30b53aa14",
+        "tags": [
+          "Live",
+          "Rock"
+        ],
+        "highlights": [
+          "Exclusive"
+        ],
+        "isFeatured": true,
+        "isTrending": true,
+        "isExclusive": true,
+        "performer": "Headliner Band",
+        "startTime": "2026-12-01T13:58:24.586Z",
+        "endTime": "2026-12-01T14:58:24.587Z",
+        "doorsOpenTime": "18:00",
+        "createdAt": "2026-11-30T13:58:24.587Z",
+        "updatedAt": "2026-11-30T13:58:24.587Z",
+        "ticketTypes": [
+          {
+            "id": "tt-scarce",
+            "eventId": "evt-concurrency-1796047104586",
+            "name": "Last Available Golden Circle",
+            "description": "Only 1 seat remains in the entire house",
+            "priceCents": 15000,
+            "feeCents": 900,
+            "currency": "USD",
+            "totalInventory": 1,
+            "reservedInventory": 0,
+            "soldInventory": 1,
+            "maxPerOrder": 1
+          }
+        ]
+      }
+    ],
+    [
+      "evt-concurrency-1796047149951",
+      {
+        "id": "evt-concurrency-1796047149951",
+        "title": "High-Demand Concert Finale",
+        "slug": "high-demand-concert-finale",
+        "categoryId": "cat-concerts",
+        "categorySlug": "concerts",
+        "categoryName": "Concerts & Live Music",
+        "venueId": "ven-1",
+        "venue": {
+          "id": "ven-1",
+          "name": "Madison Square Garden",
+          "slug": "madison-square-garden",
+          "address": "4 Pennsylvania Plaza",
+          "city": "New York",
+          "country": "United States",
+          "timezone": "America/New_York",
+          "capacity": 20000
+        },
+        "organizerId": "org-1",
+        "organizerName": "Live Global Entertainment Inc.",
+        "shortDescription": "High demand stress test event",
+        "description": "Testing race conditions under simultaneous ticket purchase spikes.",
+        "status": "published",
+        "currency": "USD",
+        "minPriceCents": 15000,
+        "ageRestriction": "All Ages",
+        "imageUrl": "https://images.unsplash.com/photo-1540039155733-5bb30b53aa14",
+        "tags": [
+          "Live",
+          "Rock"
+        ],
+        "highlights": [
+          "Exclusive"
+        ],
+        "isFeatured": true,
+        "isTrending": true,
+        "isExclusive": true,
+        "performer": "Headliner Band",
+        "startTime": "2026-12-01T13:59:09.951Z",
+        "endTime": "2026-12-01T14:59:09.952Z",
+        "doorsOpenTime": "18:00",
+        "createdAt": "2026-11-30T13:59:09.952Z",
+        "updatedAt": "2026-11-30T13:59:09.952Z",
+        "ticketTypes": [
+          {
+            "id": "tt-scarce",
+            "eventId": "evt-concurrency-1796047149951",
+            "name": "Last Available Golden Circle",
+            "description": "Only 1 seat remains in the entire house",
+            "priceCents": 15000,
+            "feeCents": 900,
+            "currency": "USD",
+            "totalInventory": 1,
+            "reservedInventory": 0,
+            "soldInventory": 1,
+            "maxPerOrder": 1
+          }
+        ]
+      }
+    ],
+    [
+      "evt-concurrency-1796047195830",
+      {
+        "id": "evt-concurrency-1796047195830",
+        "title": "High-Demand Concert Finale",
+        "slug": "high-demand-concert-finale",
+        "categoryId": "cat-concerts",
+        "categorySlug": "concerts",
+        "categoryName": "Concerts & Live Music",
+        "venueId": "ven-1",
+        "venue": {
+          "id": "ven-1",
+          "name": "Madison Square Garden",
+          "slug": "madison-square-garden",
+          "address": "4 Pennsylvania Plaza",
+          "city": "New York",
+          "country": "United States",
+          "timezone": "America/New_York",
+          "capacity": 20000
+        },
+        "organizerId": "org-1",
+        "organizerName": "Live Global Entertainment Inc.",
+        "shortDescription": "High demand stress test event",
+        "description": "Testing race conditions under simultaneous ticket purchase spikes.",
+        "status": "published",
+        "currency": "USD",
+        "startingPriceCents": 15000,
+        "isSeated": false,
+        "ageRestriction": "All Ages",
+        "imageUrl": "https://images.unsplash.com/photo-1540039155733-5bb30b53aa14",
+        "tags": [
+          "Live",
+          "Rock"
+        ],
+        "featured": true,
+        "performer": "Headliner Band",
+        "startTime": "2026-12-01T13:59:55.830Z",
+        "endTime": "2026-12-01T14:59:55.831Z",
+        "doorsOpenTime": "18:00",
+        "ticketTypes": [
+          {
+            "id": "tt-scarce",
+            "eventId": "evt-concurrency-1796047195830",
+            "name": "Last Available Golden Circle",
+            "description": "Only 1 seat remains in the entire house",
+            "priceCents": 15000,
+            "feeCents": 900,
+            "totalInventory": 1,
+            "reservedInventory": 0,
+            "soldInventory": 1,
+            "maxPerOrder": 1
+          }
+        ]
+      }
+    ]
+  ],
+  "reservations": [
+    [
+      "res-1796047017571-665",
+      {
+        "id": "res-1796047017571-665",
+        "userId": "buyer-0",
+        "eventId": "evt-concurrency-1796047017571",
+        "expiresAt": "2026-11-30T14:06:57.571Z",
+        "items": [
+          {
+            "ticketTypeId": "tt-scarce",
+            "ticketTypeName": "Last Available Golden Circle",
+            "quantity": 1,
+            "unitPriceCents": 15000,
+            "feeCents": 900
+          }
+        ],
+        "subtotalCents": 15000,
+        "serviceFeeCents": 900,
+        "totalCents": 15900,
+        "currency": "USD"
+      }
+    ]
+  ],
+  "orders": [
+    [
+      "ord-demo-1",
+      {
+        "id": "ord-demo-1",
+        "userId": "usr-customer-1",
+        "eventId": "evt-1",
+        "eventTitle": "The Solstice World Stadium Tour: Midnight Echoes",
+        "eventDate": "2026-12-18T20:00:00Z",
+        "venueName": "Madison Square Arena",
+        "city": "New York",
+        "country": "United States",
+        "orderNumber": "AT-89K27P",
+        "status": "paid",
+        "currency": "USD",
+        "subtotalCents": 19000,
+        "serviceFeeCents": 1250,
+        "discountCents": 0,
+        "totalCents": 20250,
+        "billingEmail": "customer@alltickets.store",
+        "billingName": "Alexander Wright",
+        "createdAt": "2026-11-20T14:22:10Z",
+        "items": [
+          {
+            "id": "item-demo-1",
+            "orderId": "ord-demo-1",
+            "ticketTypeId": "tkt-type-101",
+            "ticketTypeName": "General Admission Floor",
+            "quantity": 2,
+            "unitPriceCents": 9500,
+            "unitFeeCents": 625
+          }
+        ],
+        "ticketIds": [
+          "tkt-active-1",
+          "tkt-active-2"
+        ]
+      }
+    ],
+    [
+      "ord-1796047053617-494",
+      {
+        "id": "ord-1796047053617-494",
+        "userId": "buyer-0",
+        "eventId": "evt-concurrency-1796047053615",
+        "eventTitle": "High-Demand Concert Finale",
+        "eventDate": "2026-12-01T13:57:33.615Z",
+        "venueName": "Madison Square Garden",
+        "city": "New York",
+        "country": "United States",
+        "orderNumber": "AT-59W0Z1",
+        "status": "paid",
+        "currency": "USD",
+        "subtotalCents": 15000,
+        "serviceFeeCents": 900,
+        "discountCents": 0,
+        "totalCents": 15900,
+        "billingEmail": "lucky@example.com",
+        "billingName": "First Lucky Buyer",
+        "createdAt": "2026-11-30T13:57:33.668Z",
+        "items": [
+          {
+            "id": "oi-1796047053618-1",
+            "orderId": "ord-1796047053617-494",
+            "ticketTypeId": "tt-scarce",
+            "ticketTypeName": "Last Available Golden Circle",
+            "quantity": 1,
+            "unitPriceCents": 15000,
+            "unitFeeCents": 900
+          }
+        ],
+        "ticketIds": [
+          "tkt-1796047053618-3199"
+        ]
+      }
+    ],
+    [
+      "ord-1796047086080-492",
+      {
+        "id": "ord-1796047086080-492",
+        "userId": "buyer-0",
+        "eventId": "evt-concurrency-1796047086077",
+        "eventTitle": "High-Demand Concert Finale",
+        "eventDate": "2026-12-01T13:58:06.077Z",
+        "venueName": "Madison Square Garden",
+        "city": "New York",
+        "country": "United States",
+        "orderNumber": "AT-9NQZ7P",
+        "status": "paid",
+        "currency": "USD",
+        "subtotalCents": 15000,
+        "serviceFeeCents": 900,
+        "discountCents": 0,
+        "totalCents": 15900,
+        "billingEmail": "lucky@example.com",
+        "billingName": "First Lucky Buyer",
+        "createdAt": "2026-11-30T13:58:06.133Z",
+        "items": [
+          {
+            "id": "oi-1796047086080-1",
+            "orderId": "ord-1796047086080-492",
+            "ticketTypeId": "tt-scarce",
+            "ticketTypeName": "Last Available Golden Circle",
+            "quantity": 1,
+            "unitPriceCents": 15000,
+            "unitFeeCents": 900
+          }
+        ],
+        "ticketIds": [
+          "tkt-1796047086080-7031"
+        ]
+      }
+    ],
+    [
+      "ord-1796047104589-33",
+      {
+        "id": "ord-1796047104589-33",
+        "userId": "buyer-0",
+        "eventId": "evt-concurrency-1796047104586",
+        "eventTitle": "High-Demand Concert Finale",
+        "eventDate": "2026-12-01T13:58:24.586Z",
+        "venueName": "Madison Square Garden",
+        "city": "New York",
+        "country": "United States",
+        "orderNumber": "AT-YYSKLA",
+        "status": "paid",
+        "currency": "USD",
+        "subtotalCents": 15000,
+        "serviceFeeCents": 900,
+        "discountCents": 0,
+        "totalCents": 15900,
+        "billingEmail": "lucky@example.com",
+        "billingName": "First Lucky Buyer",
+        "createdAt": "2026-11-30T13:58:24.630Z",
+        "items": [
+          {
+            "id": "oi-1796047104589-1",
+            "orderId": "ord-1796047104589-33",
+            "ticketTypeId": "tt-scarce",
+            "ticketTypeName": "Last Available Golden Circle",
+            "quantity": 1,
+            "unitPriceCents": 15000,
+            "unitFeeCents": 900
+          }
+        ],
+        "ticketIds": [
+          "tkt-1796047104589-1939"
+        ]
+      }
+    ],
+    [
+      "ord-1796047149954-370",
+      {
+        "id": "ord-1796047149954-370",
+        "userId": "buyer-0",
+        "eventId": "evt-concurrency-1796047149951",
+        "eventTitle": "High-Demand Concert Finale",
+        "eventDate": "2026-12-01T13:59:09.951Z",
+        "venueName": "Madison Square Garden",
+        "city": "New York",
+        "country": "United States",
+        "orderNumber": "AT-KBLQQD",
+        "status": "paid",
+        "currency": "USD",
+        "subtotalCents": 15000,
+        "serviceFeeCents": 900,
+        "discountCents": 0,
+        "totalCents": 15900,
+        "billingEmail": "lucky@example.com",
+        "billingName": "First Lucky Buyer",
+        "createdAt": "2026-11-30T13:59:09.994Z",
+        "items": [
+          {
+            "id": "oi-1796047149954-1",
+            "orderId": "ord-1796047149954-370",
+            "ticketTypeId": "tt-scarce",
+            "ticketTypeName": "Last Available Golden Circle",
+            "quantity": 1,
+            "unitPriceCents": 15000,
+            "unitFeeCents": 900
+          }
+        ],
+        "ticketIds": [
+          "tkt-1796047149954-1354"
+        ]
+      }
+    ],
+    [
+      "ord-1796047195834-806",
+      {
+        "id": "ord-1796047195834-806",
+        "userId": "buyer-0",
+        "eventId": "evt-concurrency-1796047195830",
+        "eventTitle": "High-Demand Concert Finale",
+        "eventDate": "2026-12-01T13:59:55.830Z",
+        "venueName": "Madison Square Garden",
+        "city": "New York",
+        "country": "United States",
+        "orderNumber": "AT-2OE1LE",
+        "status": "paid",
+        "currency": "USD",
+        "subtotalCents": 15000,
+        "serviceFeeCents": 900,
+        "discountCents": 0,
+        "totalCents": 15900,
+        "billingEmail": "lucky@example.com",
+        "billingName": "First Lucky Buyer",
+        "createdAt": "2026-11-30T13:59:55.878Z",
+        "items": [
+          {
+            "id": "oi-1796047195834-1",
+            "orderId": "ord-1796047195834-806",
+            "ticketTypeId": "tt-scarce",
+            "ticketTypeName": "Last Available Golden Circle",
+            "quantity": 1,
+            "unitPriceCents": 15000,
+            "unitFeeCents": 900
+          }
+        ],
+        "ticketIds": [
+          "tkt-1796047195834-3569"
+        ]
+      }
+    ]
+  ],
+  "tickets": [
+    [
+      "tkt-active-1",
+      {
+        "id": "tkt-active-1",
+        "orderId": "ord-demo-1",
+        "orderNumber": "AT-89K27P",
+        "eventId": "evt-1",
+        "eventTitle": "The Solstice World Stadium Tour: Midnight Echoes",
+        "eventDate": "2026-12-18T20:00:00Z",
+        "doorsOpenTime": "2026-12-18T18:00:00Z",
+        "venueName": "Madison Square Arena",
+        "venueAddress": "4 Pennsylvania Plaza",
+        "city": "New York",
+        "country": "United States",
+        "ticketTypeId": "tkt-type-101",
+        "ticketTypeName": "General Admission Floor",
+        "userId": "usr-customer-1",
+        "ticketNumber": "TKT-78A1-01",
+        "qrToken": "ATT-tktactive1-C6760408DAB4E9B4FF175267",
+        "status": "valid",
+        "holderName": "Alexander Wright",
+        "holderEmail": "customer@alltickets.store",
+        "seatInfo": "Floor GA · Gate 4 Entry",
+        "priceCents": 9500,
+        "currency": "USD",
+        "entryInstructions": "Present this digital barcode at Gate 4. Photo ID matching ticket holder name required for GA entry.",
+        "createdAt": "2026-11-20T14:22:15Z"
+      }
+    ],
+    [
+      "tkt-active-2",
+      {
+        "id": "tkt-active-2",
+        "orderId": "ord-demo-1",
+        "orderNumber": "AT-89K27P",
+        "eventId": "evt-1",
+        "eventTitle": "The Solstice World Stadium Tour: Midnight Echoes",
+        "eventDate": "2026-12-18T20:00:00Z",
+        "doorsOpenTime": "2026-12-18T18:00:00Z",
+        "venueName": "Madison Square Arena",
+        "venueAddress": "4 Pennsylvania Plaza",
+        "city": "New York",
+        "country": "United States",
+        "ticketTypeId": "tkt-type-101",
+        "ticketTypeName": "General Admission Floor",
+        "userId": "usr-customer-1",
+        "ticketNumber": "TKT-78A1-02",
+        "qrToken": "ATT-tktactive2-83727183D671D80954AFC42F",
+        "status": "valid",
+        "holderName": "Alexander Wright (Guest)",
+        "holderEmail": "customer@alltickets.store",
+        "seatInfo": "Floor GA · Gate 4 Entry",
+        "priceCents": 9500,
+        "currency": "USD",
+        "entryInstructions": "Present this digital barcode at Gate 4. Must enter concurrently or arrive with primary purchaser.",
+        "createdAt": "2026-11-20T14:22:15Z"
+      }
+    ],
+    [
+      "tkt-1796047053618-3199",
+      {
+        "id": "tkt-1796047053618-3199",
+        "orderId": "ord-1796047053617-494",
+        "orderNumber": "AT-59W0Z1",
+        "eventId": "evt-concurrency-1796047053615",
+        "eventTitle": "High-Demand Concert Finale",
+        "eventDate": "2026-12-01T13:57:33.615Z",
+        "doorsOpenTime": "18:00",
+        "venueName": "Madison Square Garden",
+        "venueAddress": "4 Pennsylvania Plaza",
+        "city": "New York",
+        "country": "United States",
+        "ticketTypeId": "tt-scarce",
+        "ticketTypeName": "Last Available Golden Circle",
+        "userId": "buyer-0",
+        "ticketNumber": "TKT-3IVE-01",
+        "qrToken": "ATT-tkt17960470536183199-2565E07926DA47A6BF27468E",
+        "status": "checked_in",
+        "holderName": "First Lucky Buyer",
+        "holderEmail": "lucky@example.com",
+        "seatInfo": "General Admission",
+        "priceCents": 15000,
+        "currency": "USD",
+        "entryInstructions": "Present this digital barcode at the main gate. Government-issued photo ID matching the name \"First Lucky Buyer\" may be requested at entry.",
+        "createdAt": "2026-11-30T13:57:33.618Z",
+        "qrDataUrl": "data:image/png;base64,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",
+        "checkedInAt": "2026-11-30T13:57:33.728Z"
+      }
+    ],
+    [
+      "tkt-1796047086080-7031",
+      {
+        "id": "tkt-1796047086080-7031",
+        "orderId": "ord-1796047086080-492",
+        "orderNumber": "AT-9NQZ7P",
+        "eventId": "evt-concurrency-1796047086077",
+        "eventTitle": "High-Demand Concert Finale",
+        "eventDate": "2026-12-01T13:58:06.077Z",
+        "doorsOpenTime": "18:00",
+        "venueName": "Madison Square Garden",
+        "venueAddress": "4 Pennsylvania Plaza",
+        "city": "New York",
+        "country": "United States",
+        "ticketTypeId": "tt-scarce",
+        "ticketTypeName": "Last Available Golden Circle",
+        "userId": "buyer-0",
+        "ticketNumber": "TKT-XEPJ-01",
+        "qrToken": "ATT-tkt17960470860807031-7D3A8B2F1E28DE4A43A5D5AE",
+        "status": "checked_in",
+        "holderName": "First Lucky Buyer",
+        "holderEmail": "lucky@example.com",
+        "seatInfo": "General Admission",
+        "priceCents": 15000,
+        "currency": "USD",
+        "entryInstructions": "Present this digital barcode at the main gate. Government-issued photo ID matching the name \"First Lucky Buyer\" may be requested at entry.",
+        "createdAt": "2026-11-30T13:58:06.081Z",
+        "qrDataUrl": "data:image/png;base64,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",
+        "checkedInAt": "2026-11-30T13:58:06.158Z"
+      }
+    ],
+    [
+      "tkt-1796047104589-1939",
+      {
+        "id": "tkt-1796047104589-1939",
+        "orderId": "ord-1796047104589-33",
+        "orderNumber": "AT-YYSKLA",
+        "eventId": "evt-concurrency-1796047104586",
+        "eventTitle": "High-Demand Concert Finale",
+        "eventDate": "2026-12-01T13:58:24.586Z",
+        "doorsOpenTime": "18:00",
+        "venueName": "Madison Square Garden",
+        "venueAddress": "4 Pennsylvania Plaza",
+        "city": "New York",
+        "country": "United States",
+        "ticketTypeId": "tt-scarce",
+        "ticketTypeName": "Last Available Golden Circle",
+        "userId": "buyer-0",
+        "ticketNumber": "TKT-VS52-01",
+        "qrToken": "ATT-tkt17960471045891939-3005F2484373E73531CFA26E",
+        "status": "checked_in",
+        "holderName": "First Lucky Buyer",
+        "holderEmail": "lucky@example.com",
+        "seatInfo": "General Admission",
+        "priceCents": 15000,
+        "currency": "USD",
+        "entryInstructions": "Present this digital barcode at the main gate. Government-issued photo ID matching the name \"First Lucky Buyer\" may be requested at entry.",
+        "createdAt": "2026-11-30T13:58:24.589Z",
+        "qrDataUrl": "data:image/png;base64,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",
+        "checkedInAt": "2026-11-30T13:58:24.655Z"
+      }
+    ],
+    [
+      "tkt-1796047149954-1354",
+      {
+        "id": "tkt-1796047149954-1354",
+        "orderId": "ord-1796047149954-370",
+        "orderNumber": "AT-KBLQQD",
+        "eventId": "evt-concurrency-1796047149951",
+        "eventTitle": "High-Demand Concert Finale",
+        "eventDate": "2026-12-01T13:59:09.951Z",
+        "doorsOpenTime": "18:00",
+        "venueName": "Madison Square Garden",
+        "venueAddress": "4 Pennsylvania Plaza",
+        "city": "New York",
+        "country": "United States",
+        "ticketTypeId": "tt-scarce",
+        "ticketTypeName": "Last Available Golden Circle",
+        "userId": "buyer-0",
+        "ticketNumber": "TKT-D4W5-01",
+        "qrToken": "ATT-tkt17960471499541354-50E870CA9774EC409CD846E2",
+        "status": "checked_in",
+        "holderName": "First Lucky Buyer",
+        "holderEmail": "lucky@example.com",
+        "seatInfo": "General Admission",
+        "priceCents": 15000,
+        "currency": "USD",
+        "entryInstructions": "Present this digital barcode at the main gate. Government-issued photo ID matching the name \"First Lucky Buyer\" may be requested at entry.",
+        "createdAt": "2026-11-30T13:59:09.955Z",
+        "qrDataUrl": "data:image/png;base64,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",
+        "checkedInAt": "2026-11-30T13:59:10.019Z"
+      }
+    ],
+    [
+      "tkt-1796047195834-3569",
+      {
+        "id": "tkt-1796047195834-3569",
+        "orderId": "ord-1796047195834-806",
+        "orderNumber": "AT-2OE1LE",
+        "eventId": "evt-concurrency-1796047195830",
+        "eventTitle": "High-Demand Concert Finale",
+        "eventDate": "2026-12-01T13:59:55.830Z",
+        "doorsOpenTime": "18:00",
+        "venueName": "Madison Square Garden",
+        "venueAddress": "4 Pennsylvania Plaza",
+        "city": "New York",
+        "country": "United States",
+        "ticketTypeId": "tt-scarce",
+        "ticketTypeName": "Last Available Golden Circle",
+        "userId": "buyer-0",
+        "ticketNumber": "TKT-ST4N-01",
+        "qrToken": "ATT-tkt17960471958343569-FC81207B24EB7411B5D09233",
+        "status": "checked_in",
+        "holderName": "First Lucky Buyer",
+        "holderEmail": "lucky@example.com",
+        "seatInfo": "General Admission",
+        "priceCents": 15000,
+        "currency": "USD",
+        "entryInstructions": "Present this digital barcode at the main gate. Government-issued photo ID matching the name \"First Lucky Buyer\" may be requested at entry.",
+        "createdAt": "2026-11-30T13:59:55.834Z",
+        "qrDataUrl": "data:image/png;base64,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",
+        "checkedInAt": "2026-11-30T13:59:55.903Z"
+      }
+    ]
+  ],
+  "auditLogs": [
+    {
+      "id": "log-1796047195905-409",
+      "timestamp": "2026-11-30T13:59:55.905Z",
+      "userId": "usr-gdpr-subject",
+      "action": "GDPR_USER_DELETED",
+      "entityType": "Profile",
+      "entityId": "usr-gdpr-subject",
+      "details": "User subject@example.com account deleted per GDPR/CCPA request."
+    },
+    {
+      "id": "log-1796047195904-117",
+      "timestamp": "2026-11-30T13:59:55.904Z",
+      "userId": "staff-gate-1",
+      "action": "SCAN_FAILED_INVALID_TOKEN",
+      "entityType": "Ticket",
+      "entityId": "UNKNOWN",
+      "details": "Scanner rejected invalid ticket code or token: \"FORGED_INVALID_Q...\""
+    },
+    {
+      "id": "log-1796047195903-558",
+      "timestamp": "2026-11-30T13:59:55.903Z",
+      "userId": "staff-gate-1",
+      "action": "TICKET_CHECKED_IN",
+      "entityType": "Ticket",
+      "entityId": "tkt-1796047195834-3569",
+      "details": "Ticket #TKT-ST4N-01 (First Lucky Buyer) successfully checked in by staff \"Staff Gate 1\" at 2026-11-30T13:59:55.903Z."
+    },
+    {
+      "id": "log-1796047195878-961",
+      "timestamp": "2026-11-30T13:59:55.878Z",
+      "userId": "buyer-0",
+      "action": "ORDER_COMPLETED",
+      "entityType": "Order",
+      "entityId": "ord-1796047195834-806",
+      "details": "Order AT-2OE1LE successfully completed. 1 digital tickets issued. Total: USD 159.00."
+    },
+    {
+      "id": "log-1796047195832-625",
+      "timestamp": "2026-11-30T13:59:55.832Z",
+      "userId": "buyer-0",
+      "action": "RESERVATION_CREATED",
+      "entityType": "Reservation",
+      "entityId": "res-1796047195831-911",
+      "details": "Temporary hold placed on 1 items for event \"High-Demand Concert Finale\". Expires at 2026-11-30T14:09:55.831Z"
+    },
+    {
+      "id": "log-1796047150020-458",
+      "timestamp": "2026-11-30T13:59:10.020Z",
+      "userId": "usr-gdpr-subject",
+      "action": "GDPR_USER_DELETED",
+      "entityType": "Profile",
+      "entityId": "usr-gdpr-subject",
+      "details": "User subject@example.com account deleted per GDPR/CCPA request."
+    },
+    {
+      "id": "log-1796047150020-450",
+      "timestamp": "2026-11-30T13:59:10.020Z",
+      "userId": "staff-gate-1",
+      "action": "SCAN_FAILED_INVALID_TOKEN",
+      "entityType": "Ticket",
+      "entityId": "UNKNOWN",
+      "details": "Scanner rejected invalid ticket code or token: \"FORGED_INVALID_Q...\""
+    },
+    {
+      "id": "log-1796047150019-62",
+      "timestamp": "2026-11-30T13:59:10.019Z",
+      "userId": "staff-gate-1",
+      "action": "TICKET_CHECKED_IN",
+      "entityType": "Ticket",
+      "entityId": "tkt-1796047149954-1354",
+      "details": "Ticket #TKT-D4W5-01 (First Lucky Buyer) successfully checked in by staff \"Staff Gate 1\" at 2026-11-30T13:59:10.019Z."
+    },
+    {
+      "id": "log-1796047149994-773",
+      "timestamp": "2026-11-30T13:59:09.994Z",
+      "userId": "buyer-0",
+      "action": "ORDER_COMPLETED",
+      "entityType": "Order",
+      "entityId": "ord-1796047149954-370",
+      "details": "Order AT-KBLQQD successfully completed. 1 digital tickets issued. Total: USD 159.00."
+    },
+    {
+      "id": "log-1796047149952-423",
+      "timestamp": "2026-11-30T13:59:09.952Z",
+      "userId": "buyer-0",
+      "action": "RESERVATION_CREATED",
+      "entityType": "Reservation",
+      "entityId": "res-1796047149952-921",
+      "details": "Temporary hold placed on 1 items for event \"High-Demand Concert Finale\". Expires at 2026-11-30T14:09:09.952Z"
+    },
+    {
+      "id": "log-1796047104657-556",
+      "timestamp": "2026-11-30T13:58:24.657Z",
+      "userId": "usr-gdpr-subject",
+      "action": "GDPR_USER_DELETED",
+      "entityType": "Profile",
+      "entityId": "usr-gdpr-subject",
+      "details": "User subject@example.com account deleted per GDPR/CCPA request."
+    },
+    {
+      "id": "log-1796047104656-797",
+      "timestamp": "2026-11-30T13:58:24.656Z",
+      "userId": "staff-gate-1",
+      "action": "SCAN_FAILED_INVALID_TOKEN",
+      "entityType": "Ticket",
+      "entityId": "UNKNOWN",
+      "details": "Scanner rejected invalid ticket code or token: \"FORGED_INVALID_Q...\""
+    },
+    {
+      "id": "log-1796047104655-65",
+      "timestamp": "2026-11-30T13:58:24.655Z",
+      "userId": "staff-gate-1",
+      "action": "TICKET_CHECKED_IN",
+      "entityType": "Ticket",
+      "entityId": "tkt-1796047104589-1939",
+      "details": "Ticket #TKT-VS52-01 (First Lucky Buyer) successfully checked in by staff \"Staff Gate 1\" at 2026-11-30T13:58:24.655Z."
+    },
+    {
+      "id": "log-1796047104631-720",
+      "timestamp": "2026-11-30T13:58:24.631Z",
+      "userId": "buyer-0",
+      "action": "ORDER_COMPLETED",
+      "entityType": "Order",
+      "entityId": "ord-1796047104589-33",
+      "details": "Order AT-YYSKLA successfully completed. 1 digital tickets issued. Total: USD 159.00."
+    },
+    {
+      "id": "log-1796047104587-74",
+      "timestamp": "2026-11-30T13:58:24.587Z",
+      "userId": "buyer-0",
+      "action": "RESERVATION_CREATED",
+      "entityType": "Reservation",
+      "entityId": "res-1796047104587-797",
+      "details": "Temporary hold placed on 1 items for event \"High-Demand Concert Finale\". Expires at 2026-11-30T14:08:24.587Z"
+    },
+    {
+      "id": "log-1796047086159-122",
+      "timestamp": "2026-11-30T13:58:06.159Z",
+      "userId": "usr-gdpr-subject",
+      "action": "GDPR_USER_DELETED",
+      "entityType": "Profile",
+      "entityId": "usr-gdpr-subject",
+      "details": "User subject@example.com account deleted per GDPR/CCPA request."
+    },
+    {
+      "id": "log-1796047086159-321",
+      "timestamp": "2026-11-30T13:58:06.159Z",
+      "userId": "staff-gate-1",
+      "action": "SCAN_FAILED_INVALID_TOKEN",
+      "entityType": "Ticket",
+      "entityId": "UNKNOWN",
+      "details": "Scanner rejected invalid ticket code or token: \"FORGED_INVALID_Q...\""
+    },
+    {
+      "id": "log-1796047086158-621",
+      "timestamp": "2026-11-30T13:58:06.158Z",
+      "userId": "staff-gate-1",
+      "action": "TICKET_CHECKED_IN",
+      "entityType": "Ticket",
+      "entityId": "tkt-1796047086080-7031",
+      "details": "Ticket #TKT-XEPJ-01 (First Lucky Buyer) successfully checked in by staff \"Staff Gate 1\" at 2026-11-30T13:58:06.158Z."
+    },
+    {
+      "id": "log-1796047086133-311",
+      "timestamp": "2026-11-30T13:58:06.133Z",
+      "userId": "buyer-0",
+      "action": "ORDER_COMPLETED",
+      "entityType": "Order",
+      "entityId": "ord-1796047086080-492",
+      "details": "Order AT-9NQZ7P successfully completed. 1 digital tickets issued. Total: USD 159.00."
+    },
+    {
+      "id": "log-1796047086078-267",
+      "timestamp": "2026-11-30T13:58:06.078Z",
+      "userId": "buyer-0",
+      "action": "RESERVATION_CREATED",
+      "entityType": "Reservation",
+      "entityId": "res-1796047086078-745",
+      "details": "Temporary hold placed on 1 items for event \"High-Demand Concert Finale\". Expires at 2026-11-30T14:08:06.078Z"
+    },
+    {
+      "id": "log-1796047053730-93",
+      "timestamp": "2026-11-30T13:57:33.730Z",
+      "userId": "usr-gdpr-subject",
+      "action": "GDPR_USER_DELETED",
+      "entityType": "Profile",
+      "entityId": "usr-gdpr-subject",
+      "details": "User subject@example.com account deleted per GDPR/CCPA request."
+    },
+    {
+      "id": "log-1796047053729-65",
+      "timestamp": "2026-11-30T13:57:33.729Z",
+      "userId": "staff-gate-1",
+      "action": "SCAN_FAILED_INVALID_TOKEN",
+      "entityType": "Ticket",
+      "entityId": "UNKNOWN",
+      "details": "Scanner rejected invalid ticket code or token: \"FORGED_INVALID_Q...\""
+    },
+    {
+      "id": "log-1796047053728-451",
+      "timestamp": "2026-11-30T13:57:33.728Z",
+      "userId": "staff-gate-1",
+      "action": "TICKET_CHECKED_IN",
+      "entityType": "Ticket",
+      "entityId": "tkt-1796047053618-3199",
+      "details": "Ticket #TKT-3IVE-01 (First Lucky Buyer) successfully checked in by staff \"Staff Gate 1\" at 2026-11-30T13:57:33.728Z."
+    },
+    {
+      "id": "log-1796047053668-625",
+      "timestamp": "2026-11-30T13:57:33.668Z",
+      "userId": "buyer-0",
+      "action": "ORDER_COMPLETED",
+      "entityType": "Order",
+      "entityId": "ord-1796047053617-494",
+      "details": "Order AT-59W0Z1 successfully completed. 1 digital tickets issued. Total: USD 159.00."
+    },
+    {
+      "id": "log-1796047053616-325",
+      "timestamp": "2026-11-30T13:57:33.616Z",
+      "userId": "buyer-0",
+      "action": "RESERVATION_CREATED",
+      "entityType": "Reservation",
+      "entityId": "res-1796047053616-788",
+      "details": "Temporary hold placed on 1 items for event \"High-Demand Concert Finale\". Expires at 2026-11-30T14:07:33.616Z"
+    },
+    {
+      "id": "log-1796047017571-544",
+      "timestamp": "2026-11-30T13:56:57.571Z",
+      "userId": "buyer-0",
+      "action": "RESERVATION_CREATED",
+      "entityType": "Reservation",
+      "entityId": "res-1796047017571-665",
+      "details": "Temporary hold placed on 1 items for event \"High-Demand Concert Finale\". Expires at 2026-11-30T14:06:57.571Z"
+    },
+    {
+      "id": "log-1796047017380-269",
+      "timestamp": "2026-11-30T13:56:57.380Z",
+      "userId": "system",
+      "action": "SYSTEM_INITIALIZATION",
+      "entityType": "MarketplaceDataStore",
+      "entityId": "core",
+      "details": "AllTickets marketplace catalog and inventory initialized with US/EU multi-currency seed data."
+    }
+  ],
+  "promoCodes": [
+    [
+      "ALLACCESS10",
+      {
+        "code": "ALLACCESS10",
+        "discountPercentage": 10,
+        "validUntil": "2027-12-31T23:59:59Z",
+        "active": true
+      }
+    ],
+    [
+      "VIPEXPERIENCE25",
+      {
+        "code": "VIPEXPERIENCE25",
+        "discountPercentage": 25,
+        "minSubtotalCents": 20000,
+        "validUntil": "2027-12-31T23:59:59Z",
+        "active": true
+      }
+    ]
+  ],
+  "userCredentials": [],
+  "platformFeePercentage": 5,
+  "platformFixedFeeCents": 150
+}
