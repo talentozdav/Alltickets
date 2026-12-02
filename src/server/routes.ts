@@ -53,7 +53,12 @@ apiRouter.get('/venues', (_req: Request, res: Response) => {
 apiRouter.get('/events', (req: Request, res: Response) => {
   const { category, city, country, search, featured, isSeated, sort } = req.query;
 
-  let list = Array.from(dataStore.events.values()).filter(e => e.status === 'published');
+  let list = Array.from(dataStore.events.values()).filter(e =>
+    e.status === 'published' &&
+    !e.id.startsWith('evt-concurrency-') &&
+    Boolean(e.venue && typeof e.venue.city === 'string' && typeof e.venue.country === 'string') &&
+    typeof e.categorySlug === 'string' && typeof e.title === 'string' && typeof e.startTime === 'string'
+  );
 
   if (category && typeof category === 'string' && category !== 'all') {
     list = list.filter(e => e.categorySlug.toLowerCase() === category.toLowerCase());
@@ -243,6 +248,10 @@ apiRouter.get('/auth/admin-status', (_req: Request, res: Response) => {
 
 apiRouter.post('/auth/claim-admin', rateLimiter(5, 60000), async (req: Request, res: Response) => {
   const { passcode, newPassword } = req.body;
+
+  if (process.env.NODE_ENV === 'production' && !getAdminPasscodeConfigured()) {
+    return res.status(503).json({ error: 'Administrator access is not configured. Set ADMIN_PASSCODE in the production environment before claiming an administrator session.' });
+  }
 
   if (getAdminPasscodeConfigured()) {
     // Verify against configured process.env.ADMIN_PASSCODE
@@ -442,12 +451,12 @@ apiRouter.post('/webhooks/stripe', async (req: Request, res: Response) => {
 // 5. DIGITAL TICKETS & GATE VERIFICATION
 // ==========================================
 
-apiRouter.get('/tickets', (req: Request, res: Response) => {
+apiRouter.get('/tickets', requireAuth, (req: Request, res: Response) => {
   const user = (req as any).user as SessionPayload | null;
-  const targetUserId = (req.query.userId as string) || user?.userId || 'usr-customer-1';
+  const targetUserId = (req.query.userId as string) || user!.userId;
 
   // Authorization check: User can only list their own tickets unless staff/admin
-  if (user && user.role === 'customer' && user.userId !== targetUserId) {
+  if (user!.role === 'customer' && user!.userId !== targetUserId) {
     return res.status(403).json({ error: 'Unauthorized ticket access' });
   }
 
@@ -456,14 +465,14 @@ apiRouter.get('/tickets', (req: Request, res: Response) => {
   res.json({ tickets: list });
 });
 
-apiRouter.get('/tickets/:id', (req: Request, res: Response) => {
+apiRouter.get('/tickets/:id', requireAuth, (req: Request, res: Response) => {
   const user = (req as any).user as SessionPayload | null;
   const ticket = dataStore.tickets.get(req.params.id);
   if (!ticket) {
     return res.status(404).json({ error: 'Ticket not found' });
   }
 
-  if (user && user.role === 'customer' && user.userId !== ticket.userId) {
+  if (user!.role === 'customer' && user!.userId !== ticket.userId) {
     return res.status(403).json({ error: 'Access denied' });
   }
 
@@ -489,7 +498,7 @@ apiRouter.post('/tickets/verify', rateLimiter(60, 60000), requireRole(['staff', 
   res.json(result);
 });
 
-apiRouter.post('/tickets/:id/transfer', rateLimiter(10, 60000), async (req: Request, res: Response) => {
+apiRouter.post('/tickets/:id/transfer', rateLimiter(10, 60000), requireAuth, async (req: Request, res: Response) => {
   const { fromUserId, toEmail, toName } = req.body;
   const user = (req as any).user as SessionPayload | null;
 
@@ -500,7 +509,7 @@ apiRouter.post('/tickets/:id/transfer', rateLimiter(10, 60000), async (req: Requ
     return res.status(400).json({ error: 'Recipient name required' });
   }
 
-  const effectiveUserId = user?.userId || fromUserId || 'usr-customer-1';
+  const effectiveUserId = user!.userId;
 
   const result = await dataStore.transferTicket({
     ticketId: req.params.id,
@@ -516,10 +525,10 @@ apiRouter.post('/tickets/:id/transfer', rateLimiter(10, 60000), async (req: Requ
   res.json(result);
 });
 
-apiRouter.post('/tickets/:id/refund', rateLimiter(10, 60000), async (req: Request, res: Response) => {
+apiRouter.post('/tickets/:id/refund', rateLimiter(10, 60000), requireAuth, async (req: Request, res: Response) => {
   const { userId, reason } = req.body;
   const user = (req as any).user as SessionPayload | null;
-  const effectiveUserId = user?.userId || userId || 'usr-customer-1';
+  const effectiveUserId = user!.userId;
 
   const result = await dataStore.requestRefund({
     ticketId: req.params.id,
