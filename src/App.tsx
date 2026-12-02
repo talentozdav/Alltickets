@@ -169,54 +169,7 @@ export default function App() {
 
   // Start Reservation Hold & Open Checkout Modal
   const handleStartCheckout = async () => {
-    if (!selectedEvent) return;
-    setPurchaseError(null);
-    setIsReserving(true);
-
-    try {
-      const itemsToHold: { ticketTypeId: string; seatId?: string; quantity: number }[] = [];
-
-      if (selectedEvent.isSeated && selectedSeats.length > 0) {
-        // Seated cinema event
-        const defaultTier = selectedEvent.ticketTypes[0]?.id;
-        for (const seat of selectedSeats) {
-          itemsToHold.push({
-            ticketTypeId: defaultTier,
-            seatId: seat.id,
-            quantity: 1,
-          });
-        }
-      } else {
-        // Standard GA / Tiered event
-        for (const [ticketTypeId, qty] of Object.entries(selectedTicketTypeQuantities)) {
-          if (qty > 0) {
-            itemsToHold.push({
-              ticketTypeId,
-              quantity: qty,
-            });
-          }
-        }
-      }
-
-      if (itemsToHold.length === 0) {
-        setPurchaseError('Please select at least 1 ticket or seat to proceed.');
-        setIsReserving(false);
-        return;
-      }
-
-      const hold = await api.createReservation({
-        userId: 'usr-customer-1',
-        eventId: selectedEvent.id,
-        items: itemsToHold,
-      });
-
-      setActiveReservation(hold);
-      setShowCheckoutModal(true);
-    } catch (err: any) {
-      setPurchaseError(err.message || 'Unable to reserve tickets. Inventory may have changed.');
-    } finally {
-      setIsReserving(false);
-    }
+    setPurchaseError('Ticket sales are temporarily paused while we complete a platform upgrade. You can still explore events; no payment will be taken.');
   };
 
   const handleOrderSuccess = (order: Order, newTickets: DigitalTicket[]) => {
@@ -439,11 +392,11 @@ export default function App() {
                     </div>
 
                     <h3 className="text-2xl sm:text-3xl font-bold text-[#111111]">
-                      Celebrity Meet & Greets with Documented Authenticity
+                      VIP Approval Certificates with Documented Authenticity
                     </h3>
 
                     <p className="text-xs sm:text-sm text-[#717171] leading-relaxed">
-                      Every celebrity encounter on AllTickets is verified directly with licensed artist management. Includes professional studio portraiture, signed master pressings, and intimate salon performances with strictly capped guest counts.
+                      Every VIP Approval Certificate listing is reviewed for documented authorization before it is presented as an exclusive experience. Approved benefits may include professional studio portraiture, signed memorabilia, and limited-capacity artist experiences.
                     </p>
                   </div>
 

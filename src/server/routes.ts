@@ -287,28 +287,28 @@ apiRouter.post('/auth/claim-admin', rateLimiter(5, 60000), async (req: Request, 
 
 // Role switch session generator for preview evaluation
 apiRouter.post('/auth/switch-role', (req: Request, res: Response) => {
-  const { role } = req.body;
-  if (!['customer', 'organizer', 'staff', 'admin'].includes(role)) {
-    return res.status(400).json({ error: 'Invalid target role' });
+  if (process.env.NODE_ENV === 'production') {
+    return res.status(404).json({ error: 'Not found' });
   }
-
+  const { role } = req.body;
+  if (!['customer', 'organizer', 'staff'].includes(role)) {
+    return res.status(400).json({ error: 'Invalid preview role' });
+  }
   const profile: Profile = {
     id: `usr-${role}-preview`,
     email: `${role}@alltickets.store`,
-    fullName: role === 'admin' ? 'Master Admin' : role === 'organizer' ? 'Vanguard Live Partner' : role === 'staff' ? 'Gate Lead Jenkins' : 'Alexander Wright',
+    fullName: role === 'organizer' ? 'Vanguard Live Partner' : role === 'staff' ? 'Gate Lead Jenkins' : 'Alexander Wright',
     role: role as UserRole,
     country: 'US',
     preferredCurrency: 'USD',
     createdAt: new Date().toISOString(),
   };
-
   const token = createSessionToken({
     id: profile.id,
     email: profile.email,
     role: profile.role,
     fullName: profile.fullName,
   });
-
   res.json({ profile, token });
 });
 
@@ -342,87 +342,20 @@ apiRouter.delete('/reservations/:id', (req: Request, res: Response) => {
   res.json({ success: true });
 });
 
-// Create Stripe PaymentIntent with server-side price calculation
-apiRouter.post('/checkout/create-intent', rateLimiter(20, 60000), async (req: Request, res: Response) => {
-  const { reservationId, billingEmail, promoCode } = req.body;
-  const user = (req as any).user as SessionPayload | null;
-
-  if (!reservationId || !billingEmail) {
-    return res.status(400).json({ error: 'Missing reservation or billing email' });
-  }
-
-  const reservation = dataStore.reservations.get(reservationId);
-  if (!reservation) {
-    return res.status(404).json({ error: 'Reservation has expired or is invalid. Please select your tickets again.' });
-  }
-
-  let discountCents = 0;
-  if (promoCode) {
-    const promo = dataStore.promoCodes.get(promoCode.toUpperCase().trim());
-    if (promo && promo.active && new Date(promo.validUntil).getTime() > Date.now()) {
-      discountCents = Math.round((reservation.subtotalCents * promo.discountPercentage) / 100);
-    }
-  }
-
-  const totalAmountCents = Math.max(50, reservation.subtotalCents + reservation.serviceFeeCents - discountCents);
-
-  // Attempt real Stripe PaymentIntent creation if configured
-  const stripeResult = await createStripePaymentIntent({
-    amountCents: totalAmountCents,
-    currency: reservation.currency,
-    reservationId,
-    customerEmail: billingEmail,
-    description: `AllTickets.store booking for Reservation #${reservation.id}`,
-    idempotencyKey: `idemp_${reservation.id}`,
-  });
-
-  if (stripeResult) {
-    return res.json({
-      clientSecret: stripeResult.clientSecret,
-      paymentIntentId: stripeResult.paymentIntentId,
-      amountCents: totalAmountCents,
-      currency: reservation.currency,
-      isLive: true,
-    });
-  }
-
-  // Graceful test mode simulation with idempotency key
-  res.json({
-    clientSecret: `pi_test_secret_${reservation.id}`,
-    paymentIntentId: `pi_sim_${Date.now()}`,
-    amountCents: totalAmountCents,
-    currency: reservation.currency,
-    isLive: false,
+// Checkout is intentionally paused until marketplace persistence and API hosting are verified.
+// These explicit 503 responses prevent stale clients from initiating simulated or live charges.
+apiRouter.post('/checkout/create-intent', (_req: Request, res: Response) => {
+  res.setHeader('Retry-After', '3600');
+  return res.status(503).json({
+    error: 'Checkout is temporarily paused while AllTickets completes its platform upgrade. No payment has been taken.',
+    code: 'CHECKOUT_PAUSED',
   });
 });
-
-// Finalize Checkout & Issue Cryptographic Tickets
-apiRouter.post('/checkout', rateLimiter(15, 60000), async (req: Request, res: Response) => {
-  const { reservationId, billingName, billingEmail, promoCode, paymentIntentId } = req.body;
-
-  if (!reservationId || !billingName || !billingEmail) {
-    return res.status(400).json({ error: 'Missing required checkout information' });
-  }
-  if (!isValidEmail(billingEmail)) {
-    return res.status(400).json({ error: 'Invalid billing email' });
-  }
-
-  const result = await dataStore.confirmOrder({
-    reservationId,
-    billingName: sanitizeText(billingName, 100),
-    billingEmail: billingEmail.toLowerCase().trim(),
-    promoCode,
-    paymentIntentId,
-  });
-
-  if (!result.success) {
-    return res.status(400).json({ error: result.error });
-  }
-
-  res.json({
-    success: true,
-    order: result.order,
-    tickets: result.tickets,
+apiRouter.post('/checkout', (_req: Request, res: Response) => {
+  res.setHeader('Retry-After', '3600');
+  return res.status(503).json({
+    error: 'Checkout is temporarily paused while AllTickets completes its platform upgrade. No payment has been taken.',
+    code: 'CHECKOUT_PAUSED',
   });
 });
 
@@ -868,7 +801,7 @@ apiRouter.get('/discovery/run', async (req: Request, res: Response) => {
   const runId = runInsert.data.id;
 
   try {
-    const prompt = `You are the AllTickets official event-discovery researcher. Search the web for newly announced and recently changed ticketed events across the United States and Europe, prioritising official artist, venue, promoter, festival, sports league, cinema and authorised ticketing sources. Cover concerts, festivals, cinema, theatre, comedy, sports, celebrity meet-and-greets, VIP appearances and other ticketed experiences. Focus on announcements and changes in the last 7 days and upcoming on-sales. Return ONLY factual candidates with a directly relevant official source URL. Never invent prices, inventory, appearances, dates or ticket status. Distinguish confirmed facts from reports. Deduplicate by event, city, venue and date. For each candidate return: eventName, category, city, country, venue, startDateTime (ISO 8601 or null), timezone, ticketStatus (only if verified else "not_verified"), officialUrl, sourceName, dateChecked (today YYYY-MM-DD), relevance, changeType (new_listing, date_change, venue_change, cancellation, postponement, on_sale, sold_out, other), verificationStatus ("official_source" or "unverified_report"), approvalRequired (true for every celebrity meet-and-greet, VIP package, ambiguous listing, cancellation, postponement or material change; also true unless official source clearly verifies the listing), and sourceTier ("official" or "unverified"). Return JSON object { "events": [...] } with no markdown. Limit to 40 high-quality candidates.`;
+    const prompt = `You are the AllTickets official event-discovery researcher. Search the web for newly announced and recently changed ticketed events across the United States and Europe, prioritising official artist, venue, promoter, festival, sports league, cinema and authorised ticketing sources. Cover concerts, festivals, cinema, theatre, comedy, sports, VIP Approval Certificate, VIP appearances and other ticketed experiences. Focus on announcements and changes in the last 7 days and upcoming on-sales. Return ONLY factual candidates with a directly relevant official source URL. Never invent prices, inventory, appearances, dates or ticket status. Distinguish confirmed facts from reports. Deduplicate by event, city, venue and date. For each candidate return: eventName, category, city, country, venue, startDateTime (ISO 8601 or null), timezone, ticketStatus (only if verified else "not_verified"), officialUrl, sourceName, dateChecked (today YYYY-MM-DD), relevance, changeType (new_listing, date_change, venue_change, cancellation, postponement, on_sale, sold_out, other), verificationStatus ("official_source" or "unverified_report"), approvalRequired (true for every VIP Approval Certificate, VIP package, ambiguous listing, cancellation, postponement or material change; also true unless official source clearly verifies the listing), and sourceTier ("official" or "unverified"). Return JSON object { "events": [...] } with no markdown. Limit to 40 high-quality candidates.`;
     const aiResponse = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(geminiKey), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

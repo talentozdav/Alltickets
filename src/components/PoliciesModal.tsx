@@ -37,7 +37,7 @@ export const PoliciesModal: React.FC<PoliciesModalProps> = ({ policyType, onClos
           title: 'Digital Ticket Transfer Policy',
           content: `1. Cryptographic Re-Keying: When transferring a ticket to a friend or family member, the original barcode is instantly revoked on the server and a newly signed HMAC token is generated for the recipient.
 2. Prevention of Scalping: Tickets may only be transferred at authorized face value to protect attendees from unverified black-market scalping.
-3. VIP Packages: Certain high-security VIP meet-and-greet passes may require verified photo identification at the concierge desk and require 48-hour prior authorization for transfer.`,
+3. VIP Packages: Certain high-security VIP VIP Approval Certificate passes may require verified photo identification at the concierge desk and require 48-hour prior authorization for transfer.`,
         };
       case 'organizer':
         return {
