@@ -25,10 +25,12 @@ interface AdminPortalProps {
 export const AdminPortal: React.FC<AdminPortalProps> = ({ events, currency, onRefreshEvents }) => {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
-  const [activeTab, setActiveTab] = useState<'metrics' | 'moderation' | 'fees' | 'audit'>('metrics');
+  const [activeTab, setActiveTab] = useState<'metrics' | 'moderation' | 'discovery' | 'fees' | 'audit'>('metrics');
   const [feePercent, setFeePercent] = useState('5.0');
   const [feeFixed, setFeeFixed] = useState('150');
   const [feeSaveSuccess, setFeeSaveSuccess] = useState(false);
+  const [discoveryEvents, setDiscoveryEvents] = useState<any[]>([]);
+  const [discoveryLoading, setDiscoveryLoading] = useState(false);
 
   useEffect(() => {
     loadAdminData();
@@ -45,6 +47,31 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ events, currency, onRe
     } catch (err) {
       console.error('Failed to load admin stats', err);
     }
+  };
+
+  const loadDiscoveryQueue = async () => {
+    setDiscoveryLoading(true);
+    try {
+      const token = api.getSessionToken();
+      const response = await fetch('/api/admin/discovery', { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Unable to load approval queue');
+      setDiscoveryEvents(data.events || []);
+    } catch (error: any) { alert(error.message || 'Unable to load discovery queue'); }
+    finally { setDiscoveryLoading(false); }
+  };
+
+  const reviewDiscovery = async (id: string, decision: 'published' | 'rejected') => {
+    try {
+      const token = api.getSessionToken();
+      const response = await fetch(`/api/admin/discovery/${id}/review`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ decision }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Review failed');
+      setDiscoveryEvents(current => current.filter(event => event.id !== id));
+    } catch (error: any) { alert(error.message || 'Review failed'); }
   };
 
   const handleUpdateEventStatus = async (eventId: string, newStatus: string) => {
@@ -136,6 +163,33 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ events, currency, onRe
           Audit Logs
         </button>
       </div>
+
+      {activeTab === 'discovery' && (
+        <div className="bg-white border border-[#EAEAEA] rounded-xl overflow-hidden">
+          <div className="p-5 border-b border-[#EAEAEA] flex items-center justify-between">
+            <div><h3 className="text-sm font-bold">Daily Discovery Approval Queue</h3><p className="text-xs text-[#717171] mt-1">VIP, meet-and-greet, ambiguous and material-change listings require review.</p></div>
+            <button onClick={loadDiscoveryQueue} className="text-xs font-semibold text-[#315EFB]">Refresh</button>
+          </div>
+          {discoveryLoading ? <p className="p-6 text-sm text-[#717171]">Loading discoveries…</p> : discoveryEvents.length === 0 ? <p className="p-6 text-sm text-[#717171]">No discoveries awaiting approval.</p> : (
+            <div className="divide-y divide-[#EAEAEA]">{discoveryEvents.map(event => (
+              <div key={event.id} className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="min-w-0 space-y-1">
+                  <div className="text-[10px] uppercase tracking-wider text-[#315EFB]">{event.category} · {event.change_type?.replaceAll('_', ' ')}</div>
+                  <h4 className="text-sm font-bold">{event.event_name}</h4>
+                  <p className="text-xs text-[#717171]">{[event.city,event.country,event.venue].filter(Boolean).join(' · ')}</p>
+                  <p className="text-xs text-[#717171]">{event.starts_at || 'Date not verified'} · {event.ticket_status || 'Ticket status not verified'}</p>
+                  <a className="text-xs text-[#315EFB] underline" href={event.official_url} target="_blank" rel="noreferrer">Open official source</a>
+                  {event.relevance && <p className="text-xs text-[#717171]">{event.relevance}</p>}
+                </div>
+                <div className="flex gap-2 shrink-0">
+                  <button onClick={() => reviewDiscovery(event.id, 'rejected')} className="px-3 py-2 text-xs font-semibold border border-[#EAEAEA] rounded-lg">Reject</button>
+                  <button onClick={() => reviewDiscovery(event.id, 'published')} className="px-3 py-2 text-xs font-semibold bg-[#315EFB] text-white rounded-lg">Approve for discovery feed</button>
+                </div>
+              </div>
+            ))}</div>
+          )}
+        </div>
+      )}
 
       {/* TAB 1: METRICS */}
       {activeTab === 'metrics' && stats && (
