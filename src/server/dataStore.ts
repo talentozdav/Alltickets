@@ -19,7 +19,7 @@ import {
   Seat,
   SeatMap,
 } from '../types';
-import { sendOrderConfirmationEmail, sendTransferNotificationEmail } from './emailService';
+import { sendOrderConfirmationEmail, sendTransferNotificationEmail } from './emailService.js';
 
 // Asynchronous Mutex for race-condition-free atomic ticket locking
 export class AsyncMutex {
