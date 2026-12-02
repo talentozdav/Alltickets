@@ -348,92 +348,24 @@ apiRouter.delete('/reservations/:id', (req: Request, res: Response) => {
 });
 
 // Create Stripe PaymentIntent with server-side price calculation
-apiRouter.post('/checkout/create-intent', rateLimiter(20, 60000), async (req: Request, res: Response) => {
-  const { reservationId, billingEmail, promoCode } = req.body;
-  const user = (req as any).user as SessionPayload | null;
-
-  if (!reservationId || !billingEmail) {
-    return res.status(400).json({ error: 'Missing reservation or billing email' });
-  }
-
-  const reservation = dataStore.reservations.get(reservationId);
-  if (!reservation) {
-    return res.status(404).json({ error: 'Reservation has expired or is invalid. Please select your tickets again.' });
-  }
-
-  let discountCents = 0;
-  if (promoCode) {
-    const promo = dataStore.promoCodes.get(promoCode.toUpperCase().trim());
-    if (promo && promo.active && new Date(promo.validUntil).getTime() > Date.now()) {
-      discountCents = Math.round((reservation.subtotalCents * promo.discountPercentage) / 100);
-    }
-  }
-
-  const totalAmountCents = Math.max(50, reservation.subtotalCents + reservation.serviceFeeCents - discountCents);
-
-  // Attempt real Stripe PaymentIntent creation if configured
-  const stripeResult = await createStripePaymentIntent({
-    amountCents: totalAmountCents,
-    currency: reservation.currency,
-    reservationId,
-    customerEmail: billingEmail,
-    description: `AllTickets.store booking for Reservation #${reservation.id}`,
-    idempotencyKey: `idemp_${reservation.id}`,
-  });
-
-  if (stripeResult) {
-    return res.json({
-      clientSecret: stripeResult.clientSecret,
-      paymentIntentId: stripeResult.paymentIntentId,
-      amountCents: totalAmountCents,
-      currency: reservation.currency,
-      isLive: true,
-    });
-  }
-
-  // Graceful test mode simulation with idempotency key
-  res.json({
-    clientSecret: `pi_test_secret_${reservation.id}`,
-    paymentIntentId: `pi_sim_${Date.now()}`,
-    amountCents: totalAmountCents,
-    currency: reservation.currency,
-    isLive: false,
+// Checkout is intentionally paused while marketplace persistence and API hosting
+// are being completed. Keep the routes explicit so stale clients cannot create
+// simulated or live charges during this maintenance period.
+apiRouter.post('/checkout/create-intent', (_req: Request, res: Response) => {
+  res.setHeader('Retry-After', '3600');
+  return res.status(503).json({
+    error: 'Checkout is temporarily paused while AllTickets completes its platform upgrade. No payment has been taken.',
+    code: 'CHECKOUT_PAUSED',
   });
 });
 
-// Finalize Checkout & Issue Cryptographic Tickets
-apiRouter.post('/checkout', rateLimiter(15, 60000), async (req: Request, res: Response) => {
-  const { reservationId, billingName, billingEmail, promoCode, paymentIntentId } = req.body;
-
-  if (!reservationId || !billingName || !billingEmail) {
-    return res.status(400).json({ error: 'Missing required checkout information' });
-  }
-  if (!isValidEmail(billingEmail)) {
-    return res.status(400).json({ error: 'Invalid billing email' });
-  }
-
-  const result = await dataStore.confirmOrder({
-    reservationId,
-    billingName: sanitizeText(billingName, 100),
-    billingEmail: billingEmail.toLowerCase().trim(),
-    promoCode,
-    paymentIntentId,
-  });
-
-  if (!result.success) {
-    return res.status(400).json({ error: result.error });
-  }
-
-  res.json({
-    success: true,
-    order: result.order,
-    tickets: result.tickets,
+apiRouter.post('/checkout', (_req: Request, res: Response) => {
+  res.setHeader('Retry-After', '3600');
+  return res.status(503).json({
+    error: 'Checkout is temporarily paused while AllTickets completes its platform upgrade. No payment has been taken.',
+    code: 'CHECKOUT_PAUSED',
   });
 });
-
-// ==========================================
-// 4. STRIPE SIGNED WEBHOOK HANDLING
-// ==========================================
 
 apiRouter.post('/webhooks/stripe', async (req: Request, res: Response) => {
   const sig = req.headers['stripe-signature'] as string;
