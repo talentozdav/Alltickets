@@ -34,6 +34,8 @@ function authHeaders(headers: Record<string, string> = {}): Record<string, strin
 
 export const api = {
   // Session & Role Management
+  getSessionToken,
+
   async switchRole(role: UserRole): Promise<{ profile: Profile; token: string }> {
     const res = await fetch('/api/auth/switch-role', {
       method: 'POST',
@@ -175,7 +177,9 @@ export const api = {
     const res = await fetch(`/api/tickets${query}`, {
       headers: authHeaders(),
     });
+    if (res.status === 401 || res.status === 403) return [];
     const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Unable to load tickets');
     return data.tickets || [];
   },
 
