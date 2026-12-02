@@ -1,7 +1,7 @@
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { apiRouter } from './src/server/routes.ts';
+import { apiRouter } from './src/server/routes.js';
 import cors from 'cors';
 
 const __filename = fileURLToPath(import.meta.url);
