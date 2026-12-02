@@ -206,6 +206,13 @@ export default function App() {
         ticketCount={tickets.filter(t => t.status === 'valid').length}
       />
 
+      <div role="status" aria-live="polite" className="border-b border-amber-200 bg-amber-50 text-amber-950">
+        <div className="mx-auto flex max-w-7xl items-center justify-center gap-2 px-4 py-2 text-center text-xs font-medium sm:text-sm">
+          <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+          Ticket sales are temporarily paused while we upgrade the platform. Event discovery remains available.
+        </div>
+      </div>
+
       {/* MAIN VIEW SWITCHER */}
       <main className="flex-1">
 
