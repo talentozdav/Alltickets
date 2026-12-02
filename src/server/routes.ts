@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
-import { dataStore } from './dataStore';
+import { dataStore } from './dataStore.js';
 import {
   authenticateRequest,
   requireAuth,
@@ -14,13 +14,13 @@ import {
   claimFirstRunAdmin,
   verifyAdminPasscode,
   SessionPayload,
-} from './security';
+} from './security.js';
 import {
   isValidEmail,
   sanitizeText,
   isValidUUID,
   isValidPositiveInteger,
-} from './validation';
+} from './validation.js';
 import {
   createStripePaymentIntent,
   verifyStripeWebhookEvent,
@@ -29,9 +29,9 @@ import {
   createOrganizerConnectLink,
   isStripeConfigured,
   isStripeWebhookConfigured,
-} from './stripeService';
-import { testSupabaseConnection, isSupabaseConfigured, supabase } from './db';
-import { Profile, UserRole } from '../types';
+} from './stripeService.js';
+import { testSupabaseConnection, isSupabaseConfigured, supabase } from './db.js';
+import { Profile, UserRole } from '../types.js';
 
 export const apiRouter = Router();
 
