@@ -34,7 +34,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, currentCurrency, on
           <div className="flex items-center flex-wrap gap-1.5 text-xs text-[#717171]">
             <span>{event.categoryName}</span>
             <span aria-hidden="true">·</span>
-            <span>{event.venue.city}</span>
+            <span>{event.venue?.city || 'Location to be confirmed'}</span>
             <span aria-hidden="true">·</span>
             <span>{formatDate(event.startTime)}</span>
           </div>

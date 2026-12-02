@@ -1,6 +1,6 @@
 {
   "name": "AllTickets.store",
-  "description": "Every experience. One destination. Premier international ticketing marketplace for concerts, cinema, celebrity meet-and-greets, festivals, and VIP experiences across the US and Europe.",
+  "description": "Every experience. One destination. Premier international ticketing marketplace for concerts, cinema, celebrity VIP Approval Certificate experiences, festivals, and VIP experiences across the US and Europe.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
