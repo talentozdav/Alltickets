@@ -443,6 +443,19 @@ export default function App() {
                   { name: 'Dwayne Johnson', price: '$2,500', type: 'Film & entertainment' },
                   { name: 'Zendaya', price: '$1,500', type: 'Film & fashion' },
                   { name: 'Leonardo DiCaprio', price: '$3,000', type: 'Film & entertainment' },
+                  { name: 'Scarlett Johansson', price: '$2,500', type: 'Film & entertainment' },
+                  { name: 'Keanu Reeves', price: '$2,000', type: 'Film & entertainment' },
+                  { name: 'Brad Pitt', price: '$3,000', type: 'Film & entertainment' },
+                  { name: 'Angelina Jolie', price: '$2,500', type: 'Film & humanitarian' },
+                  { name: 'Tom Cruise', price: '$3,500', type: 'Film & entertainment' },
+                  { name: 'Robert Downey Jr.', price: '$2,500', type: 'Film & entertainment' },
+                  { name: 'Chris Hemsworth', price: '$2,000', type: 'Film & entertainment' },
+                  { name: 'Jennifer Lawrence', price: '$2,000', type: 'Film & entertainment' },
+                  { name: 'Will Smith', price: '$2,500', type: 'Film & entertainment' },
+                  { name: 'Ariana Grande', price: '$2,500', type: 'Global recording artist' },
+                  { name: 'Ed Sheeran', price: '$1,500', type: 'Global recording artist' },
+                  { name: 'Billie Eilish', price: '$1,500', type: 'Global recording artist' },
+                  { name: 'Cristiano Ronaldo', price: '$5,000', type: 'Global sports icon' },
                 ].map((artist) => (
                   <article key={artist.name} className="rounded-2xl border border-[#EAEAEA] bg-white p-5 flex flex-col gap-3">
                     <div className="flex items-start justify-between gap-3">
