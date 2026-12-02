@@ -1,7 +1,7 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || '';
-const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || '';
+const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '';
 
 export const supabase: SupabaseClient | null = (SUPABASE_URL && SUPABASE_SERVICE_KEY)
   ? createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, {
@@ -17,7 +17,7 @@ export async function testSupabaseConnection(): Promise<{ connected: boolean; me
   if (!supabase) {
     return {
       connected: false,
-      message: 'Supabase credentials not configured in environment (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY). Operating on resilient local transactional store.',
+      message: 'Supabase server credentials are not configured. Set SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_SECRET_KEY); the public anon key is intentionally not accepted for private marketplace storage.',
     };
   }
 
