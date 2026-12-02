@@ -54,7 +54,7 @@ export const Footer: React.FC<FooterProps> = ({
               </li>
               <li>
                 <button onClick={() => onNavigateCategory('celebrity-experiences')} className="hover:text-[#111111] transition-colors">
-                  Celebrity Meet & Greets
+                  VIP Approval Certificate
                 </button>
               </li>
               <li>
