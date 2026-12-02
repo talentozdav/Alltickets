@@ -101,6 +101,12 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             Discover
           </button>
+          <button
+            onClick={() => onNavigate('vip-pricing')}
+            className="hover:text-[#315EFB] transition-colors whitespace-nowrap shrink-0 font-semibold text-[#315EFB]"
+          >
+            A-list VIP
+          </button>
         </nav>
 
         {/* ZONE 3: Primary Action & Quick Tools */}
@@ -330,6 +336,15 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="py-2 px-3 text-left rounded-lg bg-slate-50 text-[#111111]"
             >
               Festivals
+            </button>
+            <button
+              onClick={() => {
+                onNavigate('vip-pricing');
+                setMobileMenuOpen(false);
+              }}
+              className="py-2 px-3 text-left rounded-lg bg-blue-50 text-[#315EFB] font-semibold"
+            >
+              A-list VIP prices
             </button>
           </div>
 
