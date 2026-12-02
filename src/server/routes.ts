@@ -927,7 +927,17 @@ apiRouter.get('/discovery/run', async (req: Request, res: Response) => {
     });
 
     if (rows.length) {
-      const { error } = await supabase.from('discovered_events').upsert(rows, { onConflict: 'source_key' });
+      const keys = rows.map((row: any) => row.source_key);
+      const existingResult = await supabase.from('discovered_events').select('source_key, publication_status, approval_required').in('source_key', keys);
+      if (existingResult.error) throw existingResult.error;
+      const mergedRows = rows.map((row: any) => {
+        const existing: any = (existingResult.data || []).find((item: any) => item.source_key === row.source_key);
+        if (existing && ['published', 'rejected'].includes(existing.publication_status) && !row.approval_required) {
+          return { ...row, publication_status: existing.publication_status, approval_required: existing.approval_required };
+        }
+        return row;
+      });
+      const { error } = await supabase.from('discovered_events').upsert(mergedRows, { onConflict: 'source_key' });
       if (error) throw error;
     }
     await supabase.from('discovery_runs').update({ status: 'completed', completed_at: new Date().toISOString(), discovered_count: rows.length }).eq('id', runId);
