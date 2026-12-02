@@ -30,7 +30,7 @@ import {
   isStripeConfigured,
   isStripeWebhookConfigured,
 } from './stripeService';
-import { testSupabaseConnection, isSupabaseConfigured } from './db';
+import { testSupabaseConnection, isSupabaseConfigured, supabase } from './db';
 import { Profile, UserRole } from '../types';
 
 export const apiRouter = Router();
@@ -839,6 +839,110 @@ apiRouter.delete('/user/delete-account', requireAuth, (req: Request, res: Respon
   const success = dataStore.deleteUser(user.userId);
   if (!success) return res.status(404).json({ error: 'User not found' });
   res.json({ success: true, message: 'Account and associated personal records successfully deleted per GDPR/CCPA request.' });
+});
+
+// ==========================================
+// 8A. DAILY OFFICIAL EVENT DISCOVERY
+// ==========================================
+
+apiRouter.get('/discovery', async (req: Request, res: Response) => {
+  if (!supabase) return res.status(503).json({ error: 'Discovery database is not configured.' });
+  const status = typeof req.query.status === 'string' ? req.query.status : 'published';
+  const allowed = ['published', 'pending_approval'];
+  const query = supabase.from('discovered_events').select('*').order('starts_at', { ascending: true, nullsFirst: false }).limit(150);
+  if (allowed.includes(status)) query.eq('publication_status', status);
+  const { data, error } = await query;
+  if (error) return res.status(500).json({ error: 'Unable to load discovery listings.' });
+  res.json({ events: data || [] });
+});
+
+apiRouter.get('/discovery/run', async (req: Request, res: Response) => {
+  const cronSecret = process.env.CRON_SECRET;
+  const authorization = req.headers.authorization || '';
+  if (!cronSecret || authorization !== `Bearer ${cronSecret}`) {
+    return res.status(401).json({ error: 'Unauthorized scheduled discovery request.' });
+  }
+  if (!supabase) return res.status(503).json({ error: 'Supabase is not configured.' });
+  const geminiKey = process.env.GEMINI_API_KEY;
+  if (!geminiKey) return res.status(503).json({ error: 'GEMINI_API_KEY is not configured.' });
+
+  const runInsert = await supabase.from('discovery_runs').insert({ status: 'running' }).select('id').single();
+  if (runInsert.error || !runInsert.data) return res.status(500).json({ error: 'Could not create discovery run.' });
+  const runId = runInsert.data.id;
+
+  try {
+    const prompt = `You are the AllTickets official event-discovery researcher. Search the web for newly announced and recently changed ticketed events across the United States and Europe, prioritising official artist, venue, promoter, festival, sports league, cinema and authorised ticketing sources. Cover concerts, festivals, cinema, theatre, comedy, sports, celebrity meet-and-greets, VIP appearances and other ticketed experiences. Focus on announcements and changes in the last 7 days and upcoming on-sales. Return ONLY factual candidates with a directly relevant official source URL. Never invent prices, inventory, appearances, dates or ticket status. Distinguish confirmed facts from reports. Deduplicate by event, city, venue and date. For each candidate return: eventName, category, city, country, venue, startDateTime (ISO 8601 or null), timezone, ticketStatus (only if verified else "not_verified"), officialUrl, sourceName, dateChecked (today YYYY-MM-DD), relevance, changeType (new_listing, date_change, venue_change, cancellation, postponement, on_sale, sold_out, other), verificationStatus ("official_source" or "unverified_report"), approvalRequired (true for every celebrity meet-and-greet, VIP package, ambiguous listing, cancellation, postponement or material change; also true unless official source clearly verifies the listing), and sourceTier ("official" or "unverified"). Return JSON object { "events": [...] } with no markdown. Limit to 40 high-quality candidates.`;
+    const aiResponse = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(geminiKey), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        tools: [{ google_search: {} }],
+        generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
+      })
+    });
+    if (!aiResponse.ok) throw new Error(`Discovery provider returned HTTP ${aiResponse.status}`);
+    const aiJson: any = await aiResponse.json();
+    const text = aiJson.candidates?.[0]?.content?.parts?.map((part: any) => part.text || '').join('\n') || '';
+    const parsed = JSON.parse(text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''));
+    const candidates = Array.isArray(parsed.events) ? parsed.events : [];
+    const rows = candidates.filter((event: any) =>
+      typeof event.eventName === 'string' &&
+      typeof event.category === 'string' &&
+      typeof event.officialUrl === 'string' &&
+      /^https:\/\//i.test(event.officialUrl)
+    ).map((event: any) => {
+      const normalized = [event.eventName, event.city || '', event.country || '', event.venue || '', event.startDateTime || ''].join('|').toLowerCase().replace(/\s+/g, ' ').trim();
+      const sourceKey = crypto.createHash('sha256').update(normalized).digest('hex');
+      const sensitive = /meet.?and.?greet|vip|celebrity/i.test([event.category, event.eventName].join(' ')) ||
+        ['date_change','venue_change','cancellation','postponement'].includes(event.changeType);
+      const approvalRequired = sensitive || event.approvalRequired !== false || event.sourceTier !== 'official' || event.verificationStatus !== 'official_source';
+      return {
+        source_key: sourceKey,
+        event_name: event.eventName.slice(0, 240),
+        category: event.category.slice(0, 80),
+        city: typeof event.city === 'string' ? event.city.slice(0, 120) : null,
+        country: typeof event.country === 'string' ? event.country.slice(0, 120) : null,
+        venue: typeof event.venue === 'string' ? event.venue.slice(0, 240) : null,
+        starts_at: event.startDateTime || null,
+        timezone: event.timezone || null,
+        ticket_status: event.ticketStatus || 'not_verified',
+        official_url: event.officialUrl,
+        source_name: event.sourceName || null,
+        date_checked: new Date().toISOString().slice(0, 10),
+        relevance: event.relevance || null,
+        change_type: event.changeType || 'new_listing',
+        verification_status: event.verificationStatus || 'unverified_report',
+        publication_status: approvalRequired ? 'pending_approval' : 'published',
+        approval_required: approvalRequired,
+        run_id: runId,
+        raw_data: event
+      };
+    });
+
+    if (rows.length) {
+      const { error } = await supabase.from('discovered_events').upsert(rows, { onConflict: 'source_key' });
+      if (error) throw error;
+    }
+    await supabase.from('discovery_runs').update({ status: 'completed', completed_at: new Date().toISOString(), discovered_count: rows.length }).eq('id', runId);
+    return res.json({ success: true, runId, discovered: rows.length, pendingApproval: rows.filter((row: any) => row.approval_required).length });
+  } catch (error: any) {
+    await supabase.from('discovery_runs').update({ status: 'failed', completed_at: new Date().toISOString(), error_message: String(error?.message || 'Unknown discovery error').slice(0, 500) }).eq('id', runId);
+    return res.status(502).json({ error: 'Daily discovery run failed. See discovery run history.', runId });
+  }
+});
+
+apiRouter.post('/admin/discovery/:id/review', requireRole(['admin']), async (req: Request, res: Response) => {
+  if (!supabase) return res.status(503).json({ error: 'Supabase is not configured.' });
+  const { decision } = req.body;
+  if (!['published', 'rejected'].includes(decision)) return res.status(400).json({ error: 'Decision must be published or rejected.' });
+  const { data, error } = await supabase.from('discovered_events').update({
+    publication_status: decision,
+    approval_required: false,
+    updated_at: new Date().toISOString()
+  }).eq('id', req.params.id).select('*').single();
+  if (error || !data) return res.status(404).json({ error: 'Discovery listing not found.' });
+  res.json({ event: data });
 });
 
 // ==========================================
