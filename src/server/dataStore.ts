@@ -151,7 +151,7 @@ export class MarketplaceDataStore {
       {
         id: 'cat-3',
         slug: 'celebrity-experiences',
-        name: 'Celebrity Meet & Greets',
+        name: 'VIP Approval Certificate',
         description: 'Exclusive 1-on-1 photo ops, VIP lounge access, and signed memorabilia.',
         iconName: 'Star',
       },
@@ -474,10 +474,10 @@ export class MarketplaceDataStore {
         organizerName: 'Apex VIP Fan Experiences LLC',
         categoryId: 'cat-3',
         categorySlug: 'celebrity-experiences',
-        categoryName: 'Celebrity Meet & Greets',
+        categoryName: 'VIP Approval Certificate',
         venueId: 'ven-5',
         venue: venues[4],
-        title: 'Intimate Artist Lounge & 1-on-1 Meet & Greet: Marcus Sterling',
+        title: 'VIP Approval Certificate: Marcus Sterling — Intimate Artist Lounge',
         slug: 'marcus-sterling-vip-artist-lounge',
         shortDescription: 'Strictly limited capacity 50-guest salon, professional portrait op, and signed custom vinyl.',
         description: 'An unprecedented encounter with Grammy-winning songwriter and producer Marcus Sterling. Hosted in the private Regency Suite, guests enjoy craft cocktails, acoustic unreleased demos, direct conversation, and a professional studio portrait session with Marcus.',
@@ -493,7 +493,7 @@ export class MarketplaceDataStore {
         featured: true,
         policies: 'Non-transferable without 48-hour organizer authorization. One professional photo per ticket holder taken by platform photographer (digital delivered within 24h).',
         startingPriceCents: 45000, // $450.00
-        tags: ['Exclusive', 'Meet & Greet', 'Limited 50 Passes'],
+        tags: ['Exclusive', 'VIP Approval Certificate', 'Limited 50 Passes'],
         ticketTypes: [
           {
             id: 'tkt-type-301',
