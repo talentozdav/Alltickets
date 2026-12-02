@@ -1,4 +1,4 @@
-import { DigitalTicket, Order } from '../types.js';
+import { DigitalTicket, Order } from '../types';
 import { formatPrice, formatDateTime } from '../lib/formatters.js';
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
