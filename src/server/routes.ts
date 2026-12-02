@@ -883,6 +883,13 @@ apiRouter.get('/discovery/run', async (req: Request, res: Response) => {
     const text = aiJson.candidates?.[0]?.content?.parts?.map((part: any) => part.text || '').join('\n') || '';
     const parsed = JSON.parse(text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''));
     const candidates = Array.isArray(parsed.events) ? parsed.events : [];
+    const groundedUrls = new Set((aiJson.candidates?.[0]?.groundingMetadata?.groundingChunks || [])
+      .map((chunk: any) => chunk.web?.uri)
+      .filter((uri: any) => typeof uri === 'string')
+      .map((uri: string) => {
+        const parsedUrl = new URL(uri);
+        return `${parsedUrl.origin}${parsedUrl.pathname.replace(/\/$/, '')}`;
+      }));
     const rows = candidates.filter((event: any) =>
       typeof event.eventName === 'string' &&
       typeof event.category === 'string' &&
@@ -891,9 +898,11 @@ apiRouter.get('/discovery/run', async (req: Request, res: Response) => {
     ).map((event: any) => {
       const normalized = [event.eventName, event.city || '', event.country || '', event.venue || '', event.startDateTime || ''].join('|').toLowerCase().replace(/\s+/g, ' ').trim();
       const sourceKey = crypto.createHash('sha256').update(normalized).digest('hex');
+      const officialUrl = new URL(event.officialUrl);
+      const sourceVerified = groundedUrls.has(`${officialUrl.origin}${officialUrl.pathname.replace(/\/$/, '')}`);
       const sensitive = /meet.?and.?greet|vip|celebrity/i.test([event.category, event.eventName].join(' ')) ||
         ['date_change','venue_change','cancellation','postponement'].includes(event.changeType);
-      const approvalRequired = sensitive || event.approvalRequired !== false || event.sourceTier !== 'official' || event.verificationStatus !== 'official_source';
+      const approvalRequired = sensitive || !sourceVerified || event.approvalRequired !== false || event.sourceTier !== 'official' || event.verificationStatus !== 'official_source';
       return {
         source_key: sourceKey,
         event_name: event.eventName.slice(0, 240),
@@ -909,7 +918,7 @@ apiRouter.get('/discovery/run', async (req: Request, res: Response) => {
         date_checked: new Date().toISOString().slice(0, 10),
         relevance: event.relevance || null,
         change_type: event.changeType || 'new_listing',
-        verification_status: event.verificationStatus || 'unverified_report',
+        verification_status: sourceVerified ? 'official_source' : 'unverified_report',
         publication_status: approvalRequired ? 'pending_approval' : 'published',
         approval_required: approvalRequired,
         run_id: runId,
