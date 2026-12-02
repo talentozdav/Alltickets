@@ -285,17 +285,22 @@ apiRouter.post('/auth/claim-admin', rateLimiter(5, 60000), async (req: Request, 
   res.json({ success: true, profile: adminProfile, token });
 });
 
-// Role switch session generator for preview evaluation
+// Role switching is only a local preview convenience. Never allow an
+// unauthenticated request to mint production sessions or privileged roles.
 apiRouter.post('/auth/switch-role', (req: Request, res: Response) => {
+  if (process.env.NODE_ENV === 'production') {
+    return res.status(404).json({ error: 'Not found' });
+  }
+
   const { role } = req.body;
-  if (!['customer', 'organizer', 'staff', 'admin'].includes(role)) {
-    return res.status(400).json({ error: 'Invalid target role' });
+  if (!['customer', 'organizer', 'staff'].includes(role)) {
+    return res.status(400).json({ error: 'Invalid preview role' });
   }
 
   const profile: Profile = {
     id: `usr-${role}-preview`,
     email: `${role}@alltickets.store`,
-    fullName: role === 'admin' ? 'Master Admin' : role === 'organizer' ? 'Vanguard Live Partner' : role === 'staff' ? 'Gate Lead Jenkins' : 'Alexander Wright',
+    fullName: role === 'organizer' ? 'Vanguard Live Partner' : role === 'staff' ? 'Gate Lead Jenkins' : 'Alexander Wright',
     role: role as UserRole,
     country: 'US',
     preferredCurrency: 'USD',
