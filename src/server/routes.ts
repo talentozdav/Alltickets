@@ -847,10 +847,7 @@ apiRouter.delete('/user/delete-account', requireAuth, (req: Request, res: Respon
 
 apiRouter.get('/discovery', async (req: Request, res: Response) => {
   if (!supabase) return res.status(503).json({ error: 'Discovery database is not configured.' });
-  const status = typeof req.query.status === 'string' ? req.query.status : 'published';
-  const allowed = ['published', 'pending_approval'];
-  const query = supabase.from('discovered_events').select('*').order('starts_at', { ascending: true, nullsFirst: false }).limit(150);
-  if (allowed.includes(status)) query.eq('publication_status', status);
+  const query = supabase.from('discovered_events').select('*').eq('publication_status', 'published').order('starts_at', { ascending: true, nullsFirst: false }).limit(150);
   const { data, error } = await query;
   if (error) return res.status(500).json({ error: 'Unable to load discovery listings.' });
   res.json({ events: data || [] });
@@ -930,6 +927,13 @@ apiRouter.get('/discovery/run', async (req: Request, res: Response) => {
     await supabase.from('discovery_runs').update({ status: 'failed', completed_at: new Date().toISOString(), error_message: String(error?.message || 'Unknown discovery error').slice(0, 500) }).eq('id', runId);
     return res.status(502).json({ error: 'Daily discovery run failed. See discovery run history.', runId });
   }
+});
+
+apiRouter.get('/admin/discovery', requireRole(['admin']), async (_req: Request, res: Response) => {
+  if (!supabase) return res.status(503).json({ error: 'Supabase is not configured.' });
+  const { data, error } = await supabase.from('discovered_events').select('*').eq('publication_status', 'pending_approval').order('date_checked', { ascending: false }).limit(200);
+  if (error) return res.status(500).json({ error: 'Unable to load approval queue.' });
+  res.json({ events: data || [] });
 });
 
 apiRouter.post('/admin/discovery/:id/review', requireRole(['admin']), async (req: Request, res: Response) => {
