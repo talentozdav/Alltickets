@@ -29,6 +29,7 @@ import { RefundModal } from './components/RefundModal';
 import { StaffScannerView } from './components/StaffScannerView';
 import { OrganizerPortal } from './components/OrganizerPortal';
 import { AdminPortal } from './components/AdminPortal';
+import { DailyDiscovery } from './components/DailyDiscovery';
 import { AdminClaimModal } from './components/AdminClaimModal';
 import { Footer } from './components/Footer';
 import { PoliciesModal } from './components/PoliciesModal';
@@ -526,6 +527,8 @@ export default function App() {
                 )}
               </div>
             </section>
+
+            <DailyDiscovery />
 
           </div>
         )}
