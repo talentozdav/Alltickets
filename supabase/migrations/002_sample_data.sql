@@ -4,7 +4,7 @@
 INSERT INTO event_categories (id, slug, name, description, icon) VALUES
 ('11111111-1111-1111-1111-111111111101', 'concerts', 'Concerts & Live Music', 'Stadium tours, arena spectacles, and intimate acoustic sets', 'Music'),
 ('11111111-1111-1111-1111-111111111102', 'cinema', 'Cinema & Screenings', 'Exclusive red carpet premieres, 70mm screenings, and festivals', 'Film'),
-('11111111-1111-1111-1111-111111111103', 'celebrity-experiences', 'Celebrity Meet & Greets', 'Exclusive 1-on-1 photo ops, autograph signings, and VIP lounges', 'Star'),
+('11111111-1111-1111-1111-111111111103', 'celebrity-experiences', 'VIP Approval Certificate Experiences', 'Exclusive photo opportunities, autograph signings, and VIP lounge access', 'Star'),
 ('11111111-1111-1111-1111-111111111104', 'festivals', 'Music Festivals', 'Multi-day summer festivals, electronic soundscapes, and outdoor stages', 'Sparkles'),
 ('11111111-1111-1111-1111-111111111105', 'theatre', 'Theatre & Performing Arts', 'West End & Broadway productions, dramatic operas, and musicals', 'Ticket'),
 ('11111111-1111-1111-1111-111111111106', 'comedy', 'Comedy & Stand-up', 'World tours from leading stand-up comedians and improv troupes', 'Smile')
