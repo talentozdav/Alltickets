@@ -166,56 +166,10 @@ export default function App() {
     });
   };
 
-  // Start Reservation Hold & Open Checkout Modal
+  // Ticket selection remains available, but reservations and checkout are paused
+  // until the persistent database and production API are verified.
   const handleStartCheckout = async () => {
-    if (!selectedEvent) return;
-    setPurchaseError(null);
-    setIsReserving(true);
-
-    try {
-      const itemsToHold: { ticketTypeId: string; seatId?: string; quantity: number }[] = [];
-
-      if (selectedEvent.isSeated && selectedSeats.length > 0) {
-        // Seated cinema event
-        const defaultTier = selectedEvent.ticketTypes[0]?.id;
-        for (const seat of selectedSeats) {
-          itemsToHold.push({
-            ticketTypeId: defaultTier,
-            seatId: seat.id,
-            quantity: 1,
-          });
-        }
-      } else {
-        // Standard GA / Tiered event
-        for (const [ticketTypeId, qty] of Object.entries(selectedTicketTypeQuantities)) {
-          if (qty > 0) {
-            itemsToHold.push({
-              ticketTypeId,
-              quantity: qty,
-            });
-          }
-        }
-      }
-
-      if (itemsToHold.length === 0) {
-        setPurchaseError('Please select at least 1 ticket or seat to proceed.');
-        setIsReserving(false);
-        return;
-      }
-
-      const hold = await api.createReservation({
-        userId: 'usr-customer-1',
-        eventId: selectedEvent.id,
-        items: itemsToHold,
-      });
-
-      setActiveReservation(hold);
-      setShowCheckoutModal(true);
-    } catch (err: any) {
-      setPurchaseError(err.message || 'Unable to reserve tickets. Inventory may have changed.');
-    } finally {
-      setIsReserving(false);
-    }
+    setPurchaseError('Ticket sales are temporarily paused while we complete a platform upgrade. You can still explore events; no payment will be taken.');
   };
 
   const handleOrderSuccess = (order: Order, newTickets: DigitalTicket[]) => {
