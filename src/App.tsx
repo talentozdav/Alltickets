@@ -131,6 +131,13 @@ export default function App() {
   };
 
   const handleNavigate = (view: string, filterCat?: string) => {
+    if (view === 'vip-pricing') {
+      setCurrentView('home');
+      window.setTimeout(() => {
+        document.getElementById('a-list-vip-pricing')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
+      return;
+    }
     if (filterCat) {
       setSelectedCategory(filterCat);
     }
@@ -422,7 +429,7 @@ export default function App() {
             </section>
 
             {/* A-list VIP pricing guide */}
-            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            <section id="a-list-vip-pricing" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 scroll-mt-24">
               <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
                 <div className="space-y-2">
                   <div className="text-xs font-semibold uppercase tracking-widest text-[#315EFB]">A-list spotlight · VIP Approval Certificates</div>
