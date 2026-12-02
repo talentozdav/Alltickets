@@ -37,6 +37,15 @@ export const apiRouter = Router();
 
 // Apply session authentication to all API requests
 apiRouter.use(authenticateRequest);
+apiRouter.use(async (_req: Request, res: Response, next) => {
+  try {
+    await dataStore.ready;
+    next();
+  } catch (error) {
+    console.error('Marketplace data initialization failed:', error);
+    res.status(503).json({ error: 'Marketplace data is temporarily unavailable. Please retry shortly.' });
+  }
+});
 
 // ==========================================
 // 1. PUBLIC CATALOG & DISCOVERY
