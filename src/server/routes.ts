@@ -31,7 +31,7 @@ import {
   isStripeWebhookConfigured,
 } from './stripeService.js';
 import { testSupabaseConnection, isSupabaseConfigured, supabase } from './db.js';
-import { Profile, UserRole } from '../types.js';
+import { Profile, UserRole } from '../types';
 
 export const apiRouter = Router();
 
