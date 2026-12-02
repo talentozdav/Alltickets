@@ -18,9 +18,24 @@ const allowedOrigins = (process.env.APP_URL || '')
   .split(',')
   .map(value => value.trim())
   .filter(Boolean);
+const trustedHosts = new Set([
+  'alltickets.store',
+  'www.alltickets.store',
+  'alltickets-smoky.vercel.app',
+  'alltickets-trishalily76-4057.vercel.app',
+  'alltickets-git-main-trishalily76-4057.vercel.app',
+  'alltickets-git-security-disable-produc-a26c45-trishalily76-4057.vercel.app',
+]);
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.includes(origin)) return callback(null, true);
+    try {
+      const hostname = new URL(origin).hostname.toLowerCase();
+      if (trustedHosts.has(hostname)) return callback(null, true);
+    } catch {
+      // Reject malformed Origin headers.
+    }
     return callback(new Error('Origin not allowed by AllTickets CORS policy'));
   },
   credentials: true,
