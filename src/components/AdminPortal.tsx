@@ -147,6 +147,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ events, currency, onRe
           Event Moderation ({events.filter(e => e.status === 'pending_approval').length})
         </button>
         <button
+          onClick={() => { setActiveTab('discovery'); loadDiscoveryQueue(); }}
+          className={`flex-1 py-1.5 px-3 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+            activeTab === 'discovery' ? 'bg-white text-[#111111] shadow-xs' : 'text-[#717171] hover:text-[#111111]'
+          }`}
+        >
+          Daily Discoveries
+        </button>
+        <button
           onClick={() => setActiveTab('fees')}
           className={`flex-1 py-1.5 px-3 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
             activeTab === 'fees' ? 'bg-white text-[#111111] shadow-xs' : 'text-[#717171] hover:text-[#111111]'
