@@ -901,7 +901,7 @@ apiRouter.get('/discovery/run', async (req: Request, res: Response) => {
       const officialUrl = new URL(event.officialUrl);
       const sourceVerified = groundedUrls.has(`${officialUrl.origin}${officialUrl.pathname.replace(/\/$/, '')}`);
       const sensitive = /meet.?and.?greet|vip|celebrity/i.test([event.category, event.eventName].join(' ')) ||
-        ['date_change','venue_change','cancellation','postponement'].includes(event.changeType);
+        ['date_change','venue_change','cancellation','postponement','on_sale','sold_out'].includes(event.changeType);
       const approvalRequired = sensitive || !sourceVerified || event.approvalRequired !== false || event.sourceTier !== 'official' || event.verificationStatus !== 'official_source';
       return {
         source_key: sourceKey,
