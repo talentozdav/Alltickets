@@ -2,8 +2,8 @@ import crypto from 'crypto';
 import { Request, Response, NextFunction } from 'express';
 import { UserRole } from '../types';
 
-// Cryptographic session signing key with stable fallback
-const SESSION_SECRET = process.env.SESSION_SECRET || 'alltickets-secure-hmac-session-signing-secret-key-2026';
+// Production sessions must use a deployment-managed secret. The fallback is local-only.
+const SESSION_SECRET = process.env.SESSION_SECRET || (process.env.NODE_ENV === 'production' ? '' : 'local-development-only-session-secret');
 const ADMIN_PASSCODE = process.env.ADMIN_PASSCODE || '';
 
 export interface AuthenticatedUser {
@@ -52,6 +52,7 @@ export async function verifyPassword(password: string, combinedHash: string): Pr
 
 // 2. Cryptographic Session Token Generation & Verification
 export function createSessionToken(user: AuthenticatedUser): string {
+  if (!SESSION_SECRET) throw new Error('SESSION_SECRET is required in production.');
   const payload: SessionPayload = {
     userId: user.id,
     email: user.email,
@@ -65,6 +66,7 @@ export function createSessionToken(user: AuthenticatedUser): string {
 }
 
 export function verifySessionToken(token: string): SessionPayload | null {
+  if (!SESSION_SECRET) return null;
   try {
     const [encodedPayload, signature] = token.split('.');
     if (!encodedPayload || !signature) return null;
