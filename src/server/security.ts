@@ -2,8 +2,8 @@ import crypto from 'crypto';
 import { Request, Response, NextFunction } from 'express';
 import { UserRole } from '../types';
 
-// Cryptographic session signing key with stable fallback
-const SESSION_SECRET = process.env.SESSION_SECRET || 'alltickets-secure-hmac-session-signing-secret-key-2026';
+// Production sessions must use a deployment-managed secret. The fallback is local-only.
+const SESSION_SECRET = process.env.SESSION_SECRET || (process.env.NODE_ENV === 'production' ? '' : 'local-development-only-session-secret');
 const ADMIN_PASSCODE = process.env.ADMIN_PASSCODE || '';
 
 export interface AuthenticatedUser {
