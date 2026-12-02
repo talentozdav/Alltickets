@@ -39,8 +39,8 @@ export class AsyncMutex {
   }
 }
 
-// HMAC signing secret for ticket QR security tokens
-const TICKET_SIGNING_SECRET = process.env.TICKET_SIGNING_SECRET || 'alltickets-marketplace-secure-hmac-2026';
+// Production ticket QR signatures require a deployment-managed secret.
+const TICKET_SIGNING_SECRET = process.env.TICKET_SIGNING_SECRET || (process.env.NODE_ENV === 'production' ? '' : 'local-development-only-ticket-secret');
 
 export class MarketplaceDataStore {
   public profiles: Map<string, Profile> = new Map();
