@@ -399,11 +399,11 @@ export default function App() {
                     </div>
 
                     <h3 className="text-2xl sm:text-3xl font-bold text-[#111111]">
-                      Celebrity Meet & Greets with Documented Authenticity
+                      VIP Approval Certificates with Documented Authenticity
                     </h3>
 
                     <p className="text-xs sm:text-sm text-[#717171] leading-relaxed">
-                      Every celebrity encounter on AllTickets is verified directly with licensed artist management. Includes professional studio portraiture, signed master pressings, and intimate salon performances with strictly capped guest counts.
+                      Every VIP Approval Certificate listing is reviewed for documented authorization before it is presented as an exclusive experience. Approved benefits may include professional studio portraiture, signed memorabilia, and limited-capacity artist experiences.
                     </p>
                   </div>
 
