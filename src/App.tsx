@@ -421,6 +421,50 @@ export default function App() {
               </div>
             </section>
 
+            {/* A-list VIP pricing guide */}
+            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+                <div className="space-y-2">
+                  <div className="text-xs font-semibold uppercase tracking-widest text-[#315EFB]">A-list spotlight · VIP Approval Certificates</div>
+                  <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111]">Exceptional access. Clear price guidance.</h2>
+                  <p className="text-sm text-[#717171] max-w-2xl">Explore proposed starting-price guides for premium celebrity experiences. These are AllTickets planning estimates—not artist-published prices or confirmed offers.</p>
+                </div>
+                <span className="text-xs text-[#717171]">Indicative USD · per guest</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {[
+                  { name: 'Taylor Swift', price: '$2,500', type: 'Global music icon' },
+                  { name: 'Beyoncé', price: '$3,000', type: 'Global music icon' },
+                  { name: 'Rihanna', price: '$2,500', type: 'Music & culture icon' },
+                  { name: 'Drake', price: '$2,000', type: 'Global recording artist' },
+                  { name: 'Adele', price: '$2,000', type: 'Award-winning vocalist' },
+                  { name: 'Lionel Messi', price: '$5,000', type: 'Global sports icon' },
+                  { name: 'Dwayne Johnson', price: '$2,500', type: 'Film & entertainment' },
+                  { name: 'Zendaya', price: '$1,500', type: 'Film & fashion' },
+                  { name: 'Leonardo DiCaprio', price: '$3,000', type: 'Film & entertainment' },
+                ].map((artist) => (
+                  <article key={artist.name} className="rounded-2xl border border-[#EAEAEA] bg-white p-5 flex flex-col gap-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h3 className="font-bold text-[#111111]">{artist.name}</h3>
+                        <p className="text-xs text-[#717171] mt-1">{artist.type}</p>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-700">A-list</span>
+                    </div>
+                    <div className="pt-3 border-t border-slate-100">
+                      <div className="text-[10px] uppercase tracking-wider text-[#717171]">Proposed guide from</div>
+                      <div className="text-2xl font-bold tracking-tight text-[#111111]">{artist.price}<span className="text-xs font-medium text-[#717171]"> / guest</span></div>
+                    </div>
+                    <div className="text-xs text-amber-800 bg-amber-50 rounded-lg p-3 leading-relaxed">
+                      Enquiry only. Subject to written artist/management authorization, date availability and final terms. No access is guaranteed by this guide.
+                    </div>
+                  </article>
+                ))}
+              </div>
+              <p className="text-[11px] text-[#717171] leading-relaxed">Pricing guide last reviewed 2 December 2026. All figures are proposed marketplace estimates for planning and must be replaced with an authorized offer before any listing is marked available or sold.</p>
+            </section>
+
             {/* Organizer Partnership CTA Banner */}
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <div className="bg-white border border-[#EAEAEA] rounded-2xl p-8 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xs">
