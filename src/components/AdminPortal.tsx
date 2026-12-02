@@ -175,7 +175,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ events, currency, onRe
       {activeTab === 'discovery' && (
         <div className="bg-white border border-[#EAEAEA] rounded-xl overflow-hidden">
           <div className="p-5 border-b border-[#EAEAEA] flex items-center justify-between">
-            <div><h3 className="text-sm font-bold">Daily Discovery Approval Queue</h3><p className="text-xs text-[#717171] mt-1">VIP, meet-and-greet, ambiguous and material-change listings require review.</p></div>
+            <div><h3 className="text-sm font-bold">Daily Discovery Approval Queue</h3><p className="text-xs text-[#717171] mt-1">VIP Approval Certificate, ambiguous and material-change listings require review.</p></div>
             <button onClick={loadDiscoveryQueue} className="text-xs font-semibold text-[#315EFB]">Refresh</button>
           </div>
           {discoveryLoading ? <p className="p-6 text-sm text-[#717171]">Loading discoveries…</p> : discoveryEvents.length === 0 ? <p className="p-6 text-sm text-[#717171]">No discoveries awaiting approval.</p> : (
