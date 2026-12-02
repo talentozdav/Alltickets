@@ -20,6 +20,7 @@ import {
   SeatMap,
 } from '../types';
 import { sendOrderConfirmationEmail, sendTransferNotificationEmail } from './emailService.js';
+import { supabase } from './db.js';
 
 // Asynchronous Mutex for race-condition-free atomic ticket locking
 export class AsyncMutex {
@@ -60,6 +61,9 @@ export class MarketplaceDataStore {
   private mutex = new AsyncMutex();
   private dataDir = path.resolve(process.cwd(), '.data');
   private storeFilePath = path.resolve(this.dataDir, 'marketplace_store.json');
+  private supabaseReady = false;
+  private persistenceQueue: Promise<void> = Promise.resolve();
+  public readonly ready: Promise<void>;
 
   constructor() {
     this.ensureDataDir();
@@ -68,6 +72,8 @@ export class MarketplaceDataStore {
       this.seedInitialData();
       this.saveToDisk();
     }
+    // Hydrate once per serverless instance before API requests are handled.
+    this.ready = this.initializeSupabasePersistence();
   }
 
   private ensureDataDir() {
@@ -80,51 +86,94 @@ export class MarketplaceDataStore {
     }
   }
 
-  public saveToDisk() {
-    try {
-      const state = {
-        profiles: Array.from(this.profiles.entries()),
-        organizers: Array.from(this.organizers.entries()),
-        categories: Array.from(this.categories.entries()),
-        venues: Array.from(this.venues.entries()),
-        events: Array.from(this.events.entries()),
-        reservations: Array.from(this.reservations.entries()),
-        orders: Array.from(this.orders.entries()),
-        tickets: Array.from(this.tickets.entries()),
-        auditLogs: this.auditLogs,
-        promoCodes: Array.from(this.promoCodes.entries()),
-        userCredentials: Array.from(this.userCredentials.entries()),
-        platformFeePercentage: this.platformFeePercentage,
-        platformFixedFeeCents: this.platformFixedFeeCents,
-      };
+  private snapshot() {
+    return {
+      profiles: Array.from(this.profiles.entries()),
+      organizers: Array.from(this.organizers.entries()),
+      categories: Array.from(this.categories.entries()),
+      venues: Array.from(this.venues.entries()),
+      events: Array.from(this.events.entries()),
+      reservations: Array.from(this.reservations.entries()),
+      orders: Array.from(this.orders.entries()),
+      tickets: Array.from(this.tickets.entries()),
+      auditLogs: this.auditLogs,
+      promoCodes: Array.from(this.promoCodes.entries()),
+      userCredentials: Array.from(this.userCredentials.entries()),
+      platformFeePercentage: this.platformFeePercentage,
+      platformFixedFeeCents: this.platformFixedFeeCents,
+    };
+  }
 
+  private restoreSnapshot(state: any) {
+    this.profiles = new Map(state.profiles || []);
+    this.organizers = new Map(state.organizers || []);
+    this.categories = new Map(state.categories || []);
+    this.venues = new Map(state.venues || []);
+    this.events = new Map(state.events || []);
+    this.reservations = new Map(state.reservations || []);
+    this.orders = new Map(state.orders || []);
+    this.tickets = new Map(state.tickets || []);
+    this.auditLogs = state.auditLogs || [];
+    this.promoCodes = new Map(state.promoCodes || []);
+    this.userCredentials = new Map(state.userCredentials || []);
+    if (typeof state.platformFeePercentage === 'number') this.platformFeePercentage = state.platformFeePercentage;
+    if (typeof state.platformFixedFeeCents === 'number') this.platformFixedFeeCents = state.platformFixedFeeCents;
+  }
+
+  private async initializeSupabasePersistence(): Promise<void> {
+    if (!supabase) return;
+    try {
+      const { data, error } = await supabase
+        .from('marketplace_state')
+        .select('payload')
+        .eq('state_key', 'primary')
+        .maybeSingle();
+      if (error) throw error;
+
+      if (data?.payload) {
+        this.restoreSnapshot(data.payload);
+      } else {
+        const { error: writeError } = await supabase
+          .from('marketplace_state')
+          .upsert({ state_key: 'primary', payload: this.snapshot(), updated_at: new Date().toISOString() });
+        if (writeError) throw writeError;
+      }
+      this.supabaseReady = true;
+    } catch (error) {
+      // Keep the public catalogue available, but make the persistence failure explicit.
+      console.error('AllTickets Supabase persistence initialization failed:', error);
+    }
+  }
+
+  private queueSupabaseSnapshot(state: any) {
+    if (!supabase || !this.supabaseReady) return;
+    this.persistenceQueue = this.persistenceQueue.then(async () => {
+      const { error } = await supabase!
+        .from('marketplace_state')
+        .upsert({ state_key: 'primary', payload: state, updated_at: new Date().toISOString() });
+      if (error) throw error;
+    }).catch(error => {
+      console.error('AllTickets Supabase persistence write failed:', error);
+    });
+  }
+
+  public saveToDisk() {
+    const state = this.snapshot();
+    try {
       const tmpFile = `${this.storeFilePath}.tmp`;
       fs.writeFileSync(tmpFile, JSON.stringify(state, null, 2), 'utf-8');
       fs.renameSync(tmpFile, this.storeFilePath);
     } catch (err) {
-      // Non-fatal if filesystem is read-only in evaluation sandboxes
+      // Local filesystem writes are a development fallback only on serverless hosts.
     }
+    this.queueSupabaseSnapshot(state);
   }
 
   private loadFromDisk(): boolean {
     try {
       if (!fs.existsSync(this.storeFilePath)) return false;
       const raw = fs.readFileSync(this.storeFilePath, 'utf-8');
-      const state = JSON.parse(raw);
-
-      this.profiles = new Map(state.profiles || []);
-      this.organizers = new Map(state.organizers || []);
-      this.categories = new Map(state.categories || []);
-      this.venues = new Map(state.venues || []);
-      this.events = new Map(state.events || []);
-      this.reservations = new Map(state.reservations || []);
-      this.orders = new Map(state.orders || []);
-      this.tickets = new Map(state.tickets || []);
-      this.auditLogs = state.auditLogs || [];
-      this.promoCodes = new Map(state.promoCodes || []);
-      this.userCredentials = new Map(state.userCredentials || []);
-      if (typeof state.platformFeePercentage === 'number') this.platformFeePercentage = state.platformFeePercentage;
-      if (typeof state.platformFixedFeeCents === 'number') this.platformFixedFeeCents = state.platformFixedFeeCents;
+      this.restoreSnapshot(JSON.parse(raw));
       return true;
     } catch (err) {
       return false;
