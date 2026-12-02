@@ -1,5 +1,5 @@
 import { DigitalTicket, Order } from '../types.js';
-import { formatPrice, formatDateTime } from '../lib/formatters';
+import { formatPrice, formatDateTime } from '../lib/formatters.js';
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 const FROM_EMAIL = 'AllTickets <tickets@alltickets.store>';
