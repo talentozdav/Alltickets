@@ -448,10 +448,10 @@ export default function App() {
                   { name: 'Adele', price: '$2,000', type: 'Award-winning vocalist' },
                   { name: 'Lionel Messi', price: '$5,000', type: 'Global sports icon' },
                   { name: 'Dwayne Johnson', price: '$2,500', type: 'Film & entertainment' },
-                  { name: 'Zendaya', price: '$1,500', type: 'Film & fashion' },
+                  { name: 'Zendaya', price: '$1,500', type: 'Film & fashion', image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Zendaya-byPhilipRomano2.jpg', imageCredit: 'Philip Romano / Wikimedia Commons · verify file licence before commercial reuse' },
                   { name: 'Leonardo DiCaprio', price: '$3,000', type: 'Film & entertainment' },
-                  { name: 'Scarlett Johansson', price: '$2,500', type: 'Film & entertainment' },
-                  { name: 'Keanu Reeves', price: '$2,000', type: 'Film & entertainment' },
+                  { name: 'Scarlett Johansson', price: '$3,000', type: 'Film & entertainment', image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Scarlett_Johansson-8596.jpg', imageCredit: 'Harald Krichel / WikiPortraits · CC BY-SA 4.0' },
+                  { name: 'Keanu Reeves', price: '$2,000', type: 'Film & entertainment', image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Keanu_Reeves_at_TIFF_2025_01.jpg', imageCredit: 'Wikimedia Commons · verify file licence before commercial reuse' },
                   { name: 'Brad Pitt', price: '$3,000', type: 'Film & entertainment' },
                   { name: 'Angelina Jolie', price: '$2,500', type: 'Film & humanitarian' },
                   { name: 'Tom Cruise', price: '$3,500', type: 'Film & entertainment' },
@@ -463,8 +463,26 @@ export default function App() {
                   { name: 'Ed Sheeran', price: '$1,500', type: 'Global recording artist' },
                   { name: 'Billie Eilish', price: '$1,500', type: 'Global recording artist' },
                   { name: 'Cristiano Ronaldo', price: '$5,000', type: 'Global sports icon' },
+                  { name: 'Margot Robbie', price: '$2,500', type: 'Film & entertainment' },
+                  { name: 'Ryan Reynolds', price: '$2,500', type: 'Film & entertainment' },
+                  { name: 'Emma Watson', price: '$2,000', type: 'Film & culture' },
+                  { name: 'Cillian Murphy', price: '$2,000', type: 'Film & entertainment' },
+                  { name: 'Timothée Chalamet', price: '$2,500', type: 'Film & entertainment' },
+                  { name: 'Lady Gaga', price: '$3,000', type: 'Music & entertainment' },
+                  { name: 'Harry Styles', price: '$3,000', type: 'Global recording artist' },
+                  { name: 'Dua Lipa', price: '$2,500', type: 'Global recording artist' },
+                  { name: 'Bad Bunny', price: '$2,500', type: 'Global recording artist' },
+                  { name: 'Lewis Hamilton', price: '$4,000', type: 'Global sports icon' },
+                  { name: 'LeBron James', price: '$4,000', type: 'Global sports icon' },
+                  { name: 'Serena Williams', price: '$3,000', type: 'Global sports icon' },
                 ].map((artist) => (
-                  <article key={artist.name} className="rounded-2xl border border-[#EAEAEA] bg-white p-5 flex flex-col gap-3">
+                  <article key={artist.name} className="rounded-2xl border border-[#EAEAEA] bg-white overflow-hidden flex flex-col gap-3">
+                    {artist.image ? (
+                      <img src={artist.image} alt={artist.name} loading="lazy" referrerPolicy="no-referrer" className="w-full h-56 object-cover object-top bg-slate-100" />
+                    ) : (
+                      <div className="w-full h-28 bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center text-3xl font-bold text-slate-400">{artist.name.split(' ').map((part: string) => part[0]).slice(0, 2).join('')}</div>
+                    )}
+                    <div className="p-5 pt-2 flex flex-col gap-3">
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <h3 className="font-bold text-[#111111]">{artist.name}</h3>
@@ -477,12 +495,14 @@ export default function App() {
                       <div className="text-2xl font-bold tracking-tight text-[#111111]">{artist.price}<span className="text-xs font-medium text-[#717171]"> / guest</span></div>
                     </div>
                     <div className="text-xs text-amber-800 bg-amber-50 rounded-lg p-3 leading-relaxed">
-                      Enquiry only. Subject to written artist/management authorization, date availability and final terms. No access is guaranteed by this guide.
+                      Planning estimate only — not an artist-published price or confirmed offer. Enquiry only; subject to written artist/management authorization, date availability and final terms. No access is guaranteed.
+                    </div>
+                    {artist.imageCredit && <p className="text-[10px] text-slate-500">Photo: {artist.imageCredit}</p>}
                     </div>
                   </article>
                 ))}
               </div>
-              <p className="text-[11px] text-[#717171] leading-relaxed">Pricing guide last reviewed 2 December 2026. All figures are proposed marketplace estimates for planning and must be replaced with an authorized offer before any listing is marked available or sold.</p>
+              <p className="text-[11px] text-[#717171] leading-relaxed">Pricing guide last reviewed 4 December 2026. All figures are proposed marketplace estimates for planning and must be replaced with an authorized offer before any listing is marked available or sold.</p>
             </section>
 
             {/* Organizer Partnership CTA Banner */}
