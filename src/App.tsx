@@ -475,7 +475,7 @@ export default function App() {
                   { name: 'Lewis Hamilton', price: '$4,000', type: 'Global sports icon' },
                   { name: 'LeBron James', price: '$4,000', type: 'Global sports icon' },
                   { name: 'Serena Williams', price: '$3,000', type: 'Global sports icon' },
-                ].map((artist) => (
+                ].map((artist: { name: string; price: string; type: string; image?: string; imageCredit?: string }) => (
                   <article key={artist.name} className="rounded-2xl border border-[#EAEAEA] bg-white overflow-hidden flex flex-col gap-3">
                     {artist.image ? (
                       <img src={artist.image} alt={artist.name} loading="lazy" referrerPolicy="no-referrer" className="w-full h-56 object-cover object-top bg-slate-100" />
