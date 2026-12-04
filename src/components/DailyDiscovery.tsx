@@ -14,6 +14,7 @@ type DiscoveryEvent = {
   date_checked: string;
   relevance?: string | null;
   change_type: string;
+  raw_data?: { event_date?: string; event_dates?: string[]; event_time?: string; local_time?: string };
 };
 
 export function DailyDiscovery() {
@@ -54,7 +55,7 @@ export function DailyDiscovery() {
               </div>
               <h3 className="font-bold text-base text-[#111111]">{event.event_name}</h3>
               <p className="text-xs text-[#717171]">{[event.city, event.country].filter(Boolean).join(', ')}{event.venue ? ' · ' + event.venue : ''}</p>
-              {event.starts_at && <p className="text-xs text-[#111111]">{new Date(event.starts_at).toLocaleString()} {event.timezone ? '· ' + event.timezone : ''}</p>}
+              {(event.starts_at || event.raw_data?.event_date || event.raw_data?.event_dates?.length) && <p className="text-xs text-[#111111]">{event.starts_at ? new Date(event.starts_at).toLocaleString() : (event.raw_data?.event_date || event.raw_data?.event_dates?.join(' – '))} {event.raw_data?.local_time || event.raw_data?.event_time || ''} {event.timezone ? '· ' + event.timezone : ''}</p>}
               <p className="text-xs text-[#717171]">{event.ticket_status && event.ticket_status !== 'not_verified' ? event.ticket_status : 'Ticket status not independently verified'}</p>
               {event.relevance && <p className="text-xs text-[#717171] leading-relaxed">{event.relevance}</p>}
               <div className="pt-2 border-t border-[#EAEAEA] flex items-center justify-between gap-3">
