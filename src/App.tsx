@@ -448,10 +448,10 @@ export default function App() {
                   { name: 'Adele', price: '$2,000', type: 'Award-winning vocalist' },
                   { name: 'Lionel Messi', price: '$5,000', type: 'Global sports icon' },
                   { name: 'Dwayne Johnson', price: '$2,500', type: 'Film & entertainment' },
-                  { name: 'Zendaya', price: '$1,500', type: 'Film & fashion', image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Zendaya-byPhilipRomano2.jpg', imageCredit: 'Philip Romano / Wikimedia Commons · verify file licence before commercial reuse' },
+                  { name: 'Zendaya', price: '$1,500', type: 'Film & fashion', image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Zendaya-byPhilipRomano2.jpg', imageCredit: 'Philip Romano · CC BY-SA 4.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Zendaya-byPhilipRomano2.jpg' },
                   { name: 'Leonardo DiCaprio', price: '$3,000', type: 'Film & entertainment' },
-                  { name: 'Scarlett Johansson', price: '$3,000', type: 'Film & entertainment', image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Scarlett_Johansson-8596.jpg', imageCredit: 'Harald Krichel / WikiPortraits · CC BY-SA 4.0' },
-                  { name: 'Keanu Reeves', price: '$2,000', type: 'Film & entertainment', image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Keanu_Reeves_at_TIFF_2025_01.jpg', imageCredit: 'Wikimedia Commons · verify file licence before commercial reuse' },
+                  { name: 'Scarlett Johansson', price: '$3,000', type: 'Film & entertainment', image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Scarlett_Johansson-8596.jpg', imageCredit: 'Harald Krichel / WikiPortraits · CC BY-SA 4.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Scarlett_Johansson-8596.jpg' },
+                  { name: 'Keanu Reeves', price: '$2,000', type: 'Film & entertainment', image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Keanu_Reeves_at_TIFF_2025_01.jpg', imageCredit: 'Gabriel Hutchinson / WikiPortraits · CC BY-SA 4.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Keanu_Reeves_at_TIFF_2025_01.jpg' },
                   { name: 'Brad Pitt', price: '$3,000', type: 'Film & entertainment' },
                   { name: 'Angelina Jolie', price: '$2,500', type: 'Film & humanitarian' },
                   { name: 'Tom Cruise', price: '$3,500', type: 'Film & entertainment' },
@@ -475,7 +475,7 @@ export default function App() {
                   { name: 'Lewis Hamilton', price: '$4,000', type: 'Global sports icon' },
                   { name: 'LeBron James', price: '$4,000', type: 'Global sports icon' },
                   { name: 'Serena Williams', price: '$3,000', type: 'Global sports icon' },
-                ].map((artist: { name: string; price: string; type: string; image?: string; imageCredit?: string }) => (
+                ].map((artist: { name: string; price: string; type: string; image?: string; imageCredit?: string; imageSource?: string }) => (
                   <article key={artist.name} className="rounded-2xl border border-[#EAEAEA] bg-white overflow-hidden flex flex-col gap-3">
                     {artist.image ? (
                       <img src={artist.image} alt={artist.name} loading="lazy" referrerPolicy="no-referrer" className="w-full h-56 object-cover object-top bg-slate-100" />
@@ -497,7 +497,7 @@ export default function App() {
                     <div className="text-xs text-amber-800 bg-amber-50 rounded-lg p-3 leading-relaxed">
                       Planning estimate only — not an artist-published price or confirmed offer. Enquiry only; subject to written artist/management authorization, date availability and final terms. No access is guaranteed.
                     </div>
-                    {artist.imageCredit && <p className="text-[10px] text-slate-500">Photo: {artist.imageCredit}</p>}
+                    {artist.imageCredit && <p className="text-[10px] text-slate-500">Photo: <a href={artist.imageSource} target="_blank" rel="noreferrer" className="underline">{artist.imageCredit}</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer" className="underline">License</a></p>}
                     </div>
                   </article>
                 ))}
