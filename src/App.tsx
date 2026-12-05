@@ -197,8 +197,7 @@ export default function App() {
     }
   };
 
-  return (
-    <div className="min-h-screen flex flex-col bg-white text-[#111111]">
+  return (    <div className="min-h-screen flex flex-col bg-white text-[#111111]">
       
       {/* Universal Navigation Header */}
       <Navbar
@@ -397,7 +396,6 @@ export default function App() {
                       <span aria-hidden="true" className="text-slate-400">·</span>
                       <span>Limited Capacity Access</span>
                     </div>
-
                     <h3 className="text-2xl sm:text-3xl font-bold text-[#111111]">
                       VIP Approval Certificates with Documented Authenticity
                     </h3>
@@ -434,9 +432,7 @@ export default function App() {
                 <div className="space-y-2">
                   <div className="text-xs font-semibold uppercase tracking-widest text-[#315EFB]">A-list spotlight · VIP Approval Certificates</div>
                   <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111]">Exceptional access. Clear price guidance.</h2>
-                  <p className="text-sm text-[#717171] max-w-2xl">Explore proposed starting-price guides for premium celebrity experiences. These are AllTickets planning estimates—not artist-published prices or confirmed offers. Editorial portraits are credited to their photographers and do not imply celebrity endorsement or confirmed availability.</p>
                 </div>
-                <span className="text-xs text-[#717171]">Indicative USD · per guest</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -508,18 +504,13 @@ export default function App() {
                       <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-700">A-list</span>
                     </div>
                     <div className="pt-3 border-t border-slate-100">
-                      <div className="text-[10px] uppercase tracking-wider text-[#717171]">Proposed guide from</div>
-                      <div className="text-2xl font-bold tracking-tight text-[#111111]">{artist.price}<span className="text-xs font-medium text-[#717171]"> / guest</span></div>
-                    </div>
-                    <div className="text-xs text-amber-800 bg-amber-50 rounded-lg p-3 leading-relaxed">
-                      Planning estimate only — not an artist-published price or confirmed offer. Enquiry only; subject to written artist/management authorization, date availability and final terms. No access is guaranteed.
+                      <div className="text-2xl font-bold tracking-tight text-[#111111]">{artist.price}</div>
                     </div>
                     {artist.imageCredit && <p className="text-[10px] text-slate-500">Photo: <a href={artist.imageSource} target="_blank" rel="noreferrer" className="underline">{artist.imageCredit}</a> · <a href={artist.imageLicenseUrl} target="_blank" rel="noreferrer" className="underline">{artist.imageLicense}</a></p>}
                     </div>
                   </article>
                 ))}
               </div>
-              <p className="text-[11px] text-[#717171] leading-relaxed">Pricing guide last reviewed 4 December 2026. All figures are proposed marketplace estimates for planning and must be replaced with an authorized offer before any listing is marked available or sold.</p>
             </section>
 
             {/* Organizer Partnership CTA Banner */}
@@ -597,8 +588,7 @@ export default function App() {
                 <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111111]">
                   Discover Events & Experiences
                 </h1>
-                <p className="text-xs text-[#717171] mt-1">
-                  Search across verified concerts, cinema screenings, and exclusive fan encounters.
+                <p className="text-xs text-[#717171] mt-1">                  Search across verified concerts, cinema screenings, and exclusive fan encounters.
                 </p>
               </div>
 
@@ -797,8 +787,7 @@ export default function App() {
                   {/* Standard Tier Selector (if not seated cinema) */}
                   {!selectedEvent.isSeated && (
                     <div className="space-y-3">
-                      <label className="text-xs font-semibold uppercase tracking-wider text-[#717171] block">
-                        Select Ticket Tiers
+                      <label className="text-xs font-semibold uppercase tracking-wider text-[#717171] block">                        Select Ticket Tiers
                       </label>
 
                       <div className="space-y-3">
@@ -997,8 +986,7 @@ export default function App() {
 
                     <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
                       <div>
-                        <span className="text-[10px] uppercase tracking-wider text-[#717171] block">Tier</span>
-                        <span className="font-semibold text-[#111111]">{ticket.ticketTypeName}</span>
+                        <span className="text-[10px] uppercase tracking-wider text-[#717171] block">Tier</span>                        <span className="font-semibold text-[#111111]">{ticket.ticketTypeName}</span>
                       </div>
 
                       <div className="flex items-center gap-1.5 text-xs font-semibold text-[#315EFB]">
