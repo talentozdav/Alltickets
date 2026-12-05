@@ -12,6 +12,20 @@ export class AppErrorBoundary extends React.Component<Props, State> {
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
     console.error('AllTickets application render failure:', error, info.componentStack);
+    // React catches render failures before the global window error listener sees them.
+    // Report a bounded diagnostic so production failures can be identified without
+    // sending user data, cookies, request bodies, or full URLs.
+    const payload = {
+      kind: 'react-render',
+      message: String(error?.message || 'React render failure').slice(0, 500),
+      stack: [String(error?.stack || ''), String(info?.componentStack || '')].join('\n').slice(0, 1800),
+    };
+    fetch('/api/client-errors', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      keepalive: true,
+    }).catch(() => undefined);
   }
 
   render() {
