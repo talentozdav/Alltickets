@@ -14,7 +14,45 @@
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   </head>
   <body class="bg-white text-[#111111] antialiased selection:bg-[#315EFB]/15 selection:text-[#315EFB]">
+    <div id="startup-recovery" role="status" aria-live="polite" hidden>
+      <section>
+        <p class="brand">AllTickets.store</p>
+        <h1>We’re having trouble loading the page</h1>
+        <p>The website did not finish starting. Your account and ticket information have not been changed.</p>
+        <button id="startup-retry" type="button">Refresh AllTickets</button>
+        <p class="hint">If this keeps happening, clear this site’s cached data in your browser settings and try again.</p>
+      </section>
+    </div>
     <div id="root"></div>
+    <style>
+      #startup-recovery[hidden] { display: none; }
+      #startup-recovery { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #f8fafc; color: #111827; font-family: system-ui, sans-serif; }
+      #startup-recovery section { width: 100%; max-width: 460px; padding: 32px; border: 1px solid #e5e7eb; border-radius: 20px; background: white; text-align: center; box-shadow: 0 8px 32px rgba(15,23,42,.06); }
+      #startup-recovery .brand { color: #315EFB; font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+      #startup-recovery h1 { margin: 16px 0 10px; font-size: 24px; font-weight: 750; }
+      #startup-recovery p { line-height: 1.6; color: #64748b; font-size: 14px; }
+      #startup-recovery button { margin-top: 22px; border: 0; border-radius: 12px; padding: 13px 22px; background: #315EFB; color: white; font-weight: 650; cursor: pointer; }
+      #startup-recovery .hint { margin-top: 18px; font-size: 12px; }
+    </style>
+    <script>
+      (() => {
+        const fallback = document.getElementById('startup-recovery');
+        const showFallback = () => { if (fallback) fallback.hidden = false; };
+        window.setTimeout(() => {
+          if (!document.documentElement.hasAttribute('data-alltickets-ready')) showFallback();
+        }, 12000);
+        window.addEventListener('error', (event) => {
+          if (event.target && event.target !== window) showFallback();
+        }, true);
+        document.addEventListener('DOMContentLoaded', () => {
+          document.getElementById('startup-retry')?.addEventListener('click', () => {
+            const next = new URL(window.location.href);
+            next.searchParams.set('_refresh', String(Date.now()));
+            window.location.replace(next.toString());
+          });
+        });
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
