@@ -434,53 +434,70 @@ export default function App() {
                 <div className="space-y-2">
                   <div className="text-xs font-semibold uppercase tracking-widest text-[#315EFB]">A-list spotlight · VIP Approval Certificates</div>
                   <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111]">Exceptional access. Clear price guidance.</h2>
-                  <p className="text-sm text-[#717171] max-w-2xl">Explore proposed starting-price guides for premium celebrity experiences. These are AllTickets planning estimates—not artist-published prices or confirmed offers.</p>
+                  <p className="text-sm text-[#717171] max-w-2xl">Explore proposed starting-price guides for premium celebrity experiences. These are AllTickets planning estimates—not artist-published prices or confirmed offers. Editorial portraits are credited to their photographers and do not imply celebrity endorsement or confirmed availability.</p>
                 </div>
                 <span className="text-xs text-[#717171]">Indicative USD · per guest</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {[
-                  { name: 'Taylor Swift', price: '$2,500', type: 'Global music icon' },
-                  { name: 'Beyoncé', price: '$3,000', type: 'Global music icon' },
-                  { name: 'Rihanna', price: '$2,500', type: 'Music & culture icon' },
-                  { name: 'Drake', price: '$2,000', type: 'Global recording artist' },
-                  { name: 'Adele', price: '$2,000', type: 'Award-winning vocalist' },
-                  { name: 'Lionel Messi', price: '$5,000', type: 'Global sports icon' },
-                  { name: 'Dwayne Johnson', price: '$2,500', type: 'Film & entertainment' },
-                  { name: 'Zendaya', price: '$1,500', type: 'Film & fashion', image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Zendaya-byPhilipRomano2.jpg', imageCredit: 'Philip Romano · CC BY-SA 4.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Zendaya-byPhilipRomano2.jpg' },
-                  { name: 'Leonardo DiCaprio', price: '$3,000', type: 'Film & entertainment' },
-                  { name: 'Scarlett Johansson', price: '$3,000', type: 'Film & entertainment', image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Scarlett_Johansson-8596.jpg', imageCredit: 'Harald Krichel / WikiPortraits · CC BY-SA 4.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Scarlett_Johansson-8596.jpg' },
-                  { name: 'Keanu Reeves', price: '$2,000', type: 'Film & entertainment', image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Keanu_Reeves_at_TIFF_2025_01.jpg', imageCredit: 'Gabriel Hutchinson / WikiPortraits · CC BY-SA 4.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Keanu_Reeves_at_TIFF_2025_01.jpg' },
-                  { name: 'Brad Pitt', price: '$3,000', type: 'Film & entertainment' },
-                  { name: 'Angelina Jolie', price: '$2,500', type: 'Film & humanitarian' },
-                  { name: 'Tom Cruise', price: '$3,500', type: 'Film & entertainment' },
-                  { name: 'Robert Downey Jr.', price: '$2,500', type: 'Film & entertainment' },
-                  { name: 'Chris Hemsworth', price: '$2,000', type: 'Film & entertainment' },
-                  { name: 'Jennifer Lawrence', price: '$2,000', type: 'Film & entertainment' },
-                  { name: 'Will Smith', price: '$2,500', type: 'Film & entertainment' },
-                  { name: 'Ariana Grande', price: '$2,500', type: 'Global recording artist' },
-                  { name: 'Ed Sheeran', price: '$1,500', type: 'Global recording artist' },
-                  { name: 'Billie Eilish', price: '$1,500', type: 'Global recording artist' },
-                  { name: 'Cristiano Ronaldo', price: '$5,000', type: 'Global sports icon' },
-                  { name: 'Margot Robbie', price: '$2,500', type: 'Film & entertainment' },
-                  { name: 'Ryan Reynolds', price: '$2,500', type: 'Film & entertainment' },
-                  { name: 'Emma Watson', price: '$2,000', type: 'Film & culture' },
-                  { name: 'Cillian Murphy', price: '$2,000', type: 'Film & entertainment' },
-                  { name: 'Timothée Chalamet', price: '$2,500', type: 'Film & entertainment' },
-                  { name: 'Lady Gaga', price: '$3,000', type: 'Music & entertainment' },
-                  { name: 'Harry Styles', price: '$3,000', type: 'Global recording artist' },
-                  { name: 'Dua Lipa', price: '$2,500', type: 'Global recording artist' },
-                  { name: 'Bad Bunny', price: '$2,500', type: 'Global recording artist' },
-                  { name: 'Lewis Hamilton', price: '$4,000', type: 'Global sports icon' },
-                  { name: 'LeBron James', price: '$4,000', type: 'Global sports icon' },
-                  { name: 'Serena Williams', price: '$3,000', type: 'Global sports icon' },
-                ].map((artist: { name: string; price: string; type: string; image?: string; imageCredit?: string; imageSource?: string }) => (
+                  { name: 'Taylor Swift', price: '$2,500', type: 'Global music icon' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Taylor_swift.jpg&width=640', imageCredit: 'Emazasm · CC BY 4.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Taylor_swift.jpg', imageLicense: 'CC BY 4.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by/4.0/' },
+                  { name: 'Beyoncé', price: '$3,000', type: 'Global music icon' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Beyonce.jpg&width=640', imageCredit: 'Jen Keys · Public domain', imageSource: 'https://commons.wikimedia.org/wiki/File:Beyonce.jpg', imageLicense: 'Public domain', imageLicenseUrl: 'https://creativecommons.org/publicdomain/mark/1.0/' },
+                  { name: 'Rihanna', price: '$2,500', type: 'Music & culture icon' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Rihanna.png&width=640', imageCredit: 'Paweł7 · CC BY-SA 4.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Rihanna.png', imageLicense: 'CC BY-SA 4.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+                  { name: 'Drake', price: '$2,000', type: 'Global recording artist' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Drake_(45184).jpg&width=640', imageCredit: 'Wikimedia Commons contributor · license details', imageSource: 'https://commons.wikimedia.org/wiki/File:Drake_(45184).jpg', imageLicense: 'See source page', imageLicenseUrl: 'https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia' },
+                  { name: 'Adele', price: '$2,000', type: 'Award-winning vocalist' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Adele_2016.jpg&width=640', imageCredit: 'Marc E. · CC BY 2.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Adele_2016.jpg', imageLicense: 'CC BY 2.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by/2.0/' },
+                  { name: 'Lionel Messi', price: '$5,000', type: 'Global sports icon' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Lionel_Messi.jpg&width=640', imageCredit: 'AtilaTheHun · CC BY 2.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Lionel_Messi.jpg', imageLicense: 'CC BY 2.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by/2.0/' },
+                  { name: 'Dwayne Johnson', price: '$2,500', type: 'Film & entertainment' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Dwayne_Johnson-1809.jpg&width=640', imageCredit: 'Harald Krichel / WikiPortraits · CC BY-SA 4.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Dwayne_Johnson-1809.jpg', imageLicense: 'CC BY-SA 4.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+                  { name: 'Zendaya', price: '$1,500', type: 'Film & fashion' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Zendaya-byPhilipRomano2.jpg&width=640', imageCredit: 'Philip Romano · CC BY-SA 4.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Zendaya-byPhilipRomano2.jpg', imageLicense: 'CC BY-SA 4.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+                  { name: 'Leonardo DiCaprio', price: '$3,000', type: 'Film & entertainment' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Leonardo_DiCaprio.jpg&width=640', imageCredit: 'Greg Hernandez · CC BY 2.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Leonardo_DiCaprio.jpg', imageLicense: 'CC BY 2.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by/2.0/' },
+                  { name: 'Scarlett Johansson', price: '$3,000', type: 'Film & entertainment' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Scarlett_Johansson-8596.jpg&width=640', imageCredit: 'Harald Krichel / WikiPortraits · CC BY-SA 4.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Scarlett_Johansson-8596.jpg', imageLicense: 'CC BY-SA 4.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+                  { name: 'Keanu Reeves', price: '$2,000', type: 'Film & entertainment' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Keanu_Reeves_at_TIFF_2025_01.jpg&width=640', imageCredit: 'Gabriel Hutchinson / WikiPortraits · CC BY-SA 4.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Keanu_Reeves_at_TIFF_2025_01.jpg', imageLicense: 'CC BY-SA 4.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+                  { name: 'Brad Pitt', price: '$3,000', type: 'Film & entertainment' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Brad_Pitt_2008.jpg&width=640', imageCredit: 'Blake Nelson Boyd · Wikimedia permission archive', imageSource: 'https://commons.wikimedia.org/wiki/File:Brad_Pitt_2008.jpg', imageLicense: 'Permission recorded on Commons', imageLicenseUrl: 'https://commons.wikimedia.org/wiki/Commons:Volunteer_Response_Team' },
+                  { name: 'Angelina Jolie', price: '$2,500', type: 'Film & humanitarian' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/AngelinaJolie.jpg&width=640', imageCredit: 'Angelina Jolie · CC0 1.0', imageSource: 'https://commons.wikimedia.org/wiki/File:AngelinaJolie.jpg', imageLicense: 'CC0 1.0', imageLicenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/' },
+                  { name: 'Tom Cruise', price: '$3,500', type: 'Film & entertainment' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Tom_Cruise_during_the_2025_Cannes_Film_Festival_01.jpg&width=640', imageCredit: 'Gabriel Hutchinson / WikiPortraits · CC BY-SA 4.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Tom_Cruise_during_the_2025_Cannes_Film_Festival_01.jpg', imageLicense: 'CC BY-SA 4.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+                  { name: 'Robert Downey Jr.', price: '$2,500', type: 'Film & entertainment' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Robert_Downey%2C_Jr.jpg&width=640', imageCredit: 'KabanDanish · CC BY-SA 4.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Robert_Downey%2C_Jr.jpg', imageLicense: 'CC BY-SA 4.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+                  { name: 'Chris Hemsworth', price: '$2,000', type: 'Film & entertainment' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Chris_Hemsworth.jpg&width=640', imageCredit: 'Ronald Woan · CC BY-SA 2.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Chris_Hemsworth.jpg', imageLicense: 'CC BY-SA 2.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0/' },
+                  { name: 'Jennifer Lawrence', price: '$2,000', type: 'Film & entertainment' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Jennifer_Lawrence.jpg&width=640', imageCredit: 'Gage Skidmore · CC BY-SA 2.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Jennifer_Lawrence.jpg', imageLicense: 'CC BY-SA 2.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0/' },
+                  { name: 'Will Smith', price: '$2,500', type: 'Film & entertainment' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Will_Smith.jpg&width=640', imageCredit: 'Alan Light · CC BY 2.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Will_Smith.jpg', imageLicense: 'CC BY 2.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by/2.0/' },
+                  { name: 'Ariana Grande', price: '$2,500', type: 'Global recording artist' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/ArianaGrande-byPhilipRomano3.jpg&width=640', imageCredit: 'Philip Romano · CC BY-SA 4.0', imageSource: 'https://commons.wikimedia.org/wiki/File:ArianaGrande-byPhilipRomano3.jpg', imageLicense: 'CC BY-SA 4.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+                  { name: 'Ed Sheeran', price: '$1,500', type: 'Global recording artist' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Ed_Sheeran.jpg&width=640', imageCredit: 'Atlantic Records (UK) · CC BY 3.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Ed_Sheeran.jpg', imageLicense: 'CC BY 3.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by/3.0/' },
+                  { name: 'Billie Eilish', price: '$1,500', type: 'Global recording artist' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Billie_Eilish_portrait.jpg&width=640', imageCredit: 'ManoSolo13241324 · CC BY-SA 4.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Billie_Eilish_portrait.jpg', imageLicense: 'CC BY-SA 4.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+                  { name: 'Cristiano Ronaldo', price: '$5,000', type: 'Global sports icon' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Cristiano_Ronaldo.jpg&width=640', imageCredit: 'AtilaTheHun · CC BY 2.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Cristiano_Ronaldo.jpg', imageLicense: 'CC BY 2.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by/2.0/' },
+                  { name: 'Margot Robbie', price: '$2,500', type: 'Film & entertainment' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Margot_Robbie.jpg&width=640', imageCredit: 'Eva Rinaldi · CC BY-SA 2.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Margot_Robbie.jpg', imageLicense: 'CC BY-SA 2.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0/' },
+                  { name: 'Ryan Reynolds', price: '$2,500', type: 'Film & entertainment' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Ryan_reynolds.jpg&width=640', imageCredit: 'Bananaa88 · Public domain dedication', imageSource: 'https://commons.wikimedia.org/wiki/File:Ryan_reynolds.jpg', imageLicense: 'Public domain', imageLicenseUrl: 'https://creativecommons.org/publicdomain/mark/1.0/' },
+                  { name: 'Emma Watson', price: '$2,000', type: 'Film & culture' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Emma_Watson.JPG&width=640', imageCredit: 'Vári Zsolt · Wikimedia permission archive', imageSource: 'https://commons.wikimedia.org/wiki/File:Emma_Watson.JPG', imageLicense: 'Permission recorded on Commons', imageLicenseUrl: 'https://commons.wikimedia.org/wiki/Commons:Volunteer_Response_Team' },
+                  { name: 'Cillian Murphy', price: '$2,000', type: 'Film & entertainment' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Cillianmurphy.jpg&width=640', imageCredit: 'Mirka · CC BY-SA 3.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Cillianmurphy.jpg', imageLicense: 'CC BY-SA 3.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/' },
+                  { name: 'Timothée Chalamet', price: '$2,500', type: 'Film & entertainment' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Timoth%C3%A9e_Chalamet_2026.jpg&width=640', imageCredit: 'ManoSolo13241324 · CC0 1.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Timoth%C3%A9e_Chalamet_2026.jpg', imageLicense: 'CC0 1.0', imageLicenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/' },
+                  { name: 'Lady Gaga', price: '$3,000', type: 'Music & entertainment' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Lady_Gaga.jpg&width=640', imageCredit: 'Geschiedenisnerd · CC0 1.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Lady_Gaga.jpg', imageLicense: 'CC0 1.0', imageLicenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/' },
+                  { name: 'Harry Styles', price: '$3,000', type: 'Global recording artist' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/HarryStyles2023.jpg&width=640', imageCredit: 'Raph_PH · CC BY-SA 4.0', imageSource: 'https://commons.wikimedia.org/wiki/File:HarryStyles2023.jpg', imageLicense: 'CC BY-SA 4.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+                  { name: 'Dua Lipa', price: '$2,500', type: 'Global recording artist' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/DuaLipa.jpg&width=640', imageCredit: 'Raph_PH · CC BY-SA 4.0', imageSource: 'https://commons.wikimedia.org/wiki/File:DuaLipa.jpg', imageLicense: 'CC BY-SA 4.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+                  { name: 'Bad Bunny', price: '$2,500', type: 'Global recording artist' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Bad_Bunny.jpg&width=640', imageCredit: 'Telemedellín+ · CC BY 3.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Bad_Bunny.jpg', imageLicense: 'CC BY 3.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by/3.0/' },
+                  { name: 'Lewis Hamilton', price: '$4,000', type: 'Global sports icon' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Lewis_Hamilton_portrait.jpg&width=640', imageCredit: 'Ben Novakovic · CC BY-SA 2.0', imageSource: 'https://commons.wikimedia.org/wiki/File:Lewis_Hamilton_portrait.jpg', imageLicense: 'CC BY-SA 2.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0/' },
+                  { name: 'LeBron James', price: '$4,000', type: 'Global sports icon' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/LeBron_James.jpg&width=640', imageCredit: 'chrischappelear · CC BY 2.0', imageSource: 'https://commons.wikimedia.org/wiki/File:LeBron_James.jpg', imageLicense: 'CC BY 2.0', imageLicenseUrl: 'https://creativecommons.org/licenses/by/2.0/' },
+                  { name: 'Serena Williams', price: '$3,000', type: 'Global sports icon' , image: 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Serena_Williams.jpg&width=640', imageCredit: 'Cdpache · GFDL 1.2+', imageSource: 'https://commons.wikimedia.org/wiki/File:Serena_Williams.jpg', imageLicense: 'GFDL 1.2+', imageLicenseUrl: 'https://www.gnu.org/licenses/fdl-1.3.html' },
+                ].map((artist: { name: string; price: string; type: string; image?: string; imageCredit?: string; imageSource?: string; imageLicense?: string; imageLicenseUrl?: string }) => (
                   <article key={artist.name} className="rounded-2xl border border-[#EAEAEA] bg-white overflow-hidden flex flex-col gap-3">
                     {artist.image ? (
-                      <img src={artist.image} alt={artist.name} loading="lazy" referrerPolicy="no-referrer" className="w-full h-56 object-cover object-top bg-slate-100" />
+                      <>
+                        <img
+                          src={artist.image}
+                          alt={artist.name}
+                          loading="lazy"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          onError={(event) => {
+                            event.currentTarget.hidden = true;
+                            const fallback = event.currentTarget.nextElementSibling as HTMLElement | null;
+                            if (fallback) fallback.hidden = false;
+                          }}
+                          className="w-full h-56 object-cover object-top bg-slate-100"
+                        />
+                        <div hidden className="w-full h-56 bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center text-3xl font-bold text-slate-400">
+                          {artist.name.split(' ').map((part: string) => part[0]).slice(0, 2).join('')}
+                        </div>
+                      </>
                     ) : (
-                      <div className="w-full h-28 bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center text-3xl font-bold text-slate-400">{artist.name.split(' ').map((part: string) => part[0]).slice(0, 2).join('')}</div>
+                      <div className="w-full h-56 bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center text-3xl font-bold text-slate-400">{artist.name.split(' ').map((part: string) => part[0]).slice(0, 2).join('')}</div>
                     )}
                     <div className="p-5 pt-2 flex flex-col gap-3">
                     <div className="flex items-start justify-between gap-3">
@@ -497,7 +514,7 @@ export default function App() {
                     <div className="text-xs text-amber-800 bg-amber-50 rounded-lg p-3 leading-relaxed">
                       Planning estimate only — not an artist-published price or confirmed offer. Enquiry only; subject to written artist/management authorization, date availability and final terms. No access is guaranteed.
                     </div>
-                    {artist.imageCredit && <p className="text-[10px] text-slate-500">Photo: <a href={artist.imageSource} target="_blank" rel="noreferrer" className="underline">{artist.imageCredit}</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer" className="underline">License</a></p>}
+                    {artist.imageCredit && <p className="text-[10px] text-slate-500">Photo: <a href={artist.imageSource} target="_blank" rel="noreferrer" className="underline">{artist.imageCredit}</a> · <a href={artist.imageLicenseUrl} target="_blank" rel="noreferrer" className="underline">{artist.imageLicense}</a></p>}
                     </div>
                   </article>
                 ))}
