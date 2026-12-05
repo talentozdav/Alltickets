@@ -47,6 +47,17 @@ apiRouter.use(async (_req: Request, res: Response, next) => {
   }
 });
 
+// Browser-side diagnostics: store only bounded error text; never accept or log cookies,
+// authorization headers, request bodies, or full page URLs.
+apiRouter.post('/client-errors', rateLimiter(20, 60000), (req: Request, res: Response) => {
+  const body = req.body || {};
+  const kind = sanitizeText(typeof body.kind === 'string' ? body.kind : 'unknown', 40);
+  const message = sanitizeText(typeof body.message === 'string' ? body.message : 'Unknown client error', 500);
+  const stack = sanitizeText(typeof body.stack === 'string' ? body.stack : '', 1800);
+  console.error('[AllTickets client error]', { kind, message, stack, receivedAt: new Date().toISOString() });
+  return res.status(202).json({ received: true });
+});
+
 // ==========================================
 // 1. PUBLIC CATALOG & DISCOVERY
 // ==========================================
