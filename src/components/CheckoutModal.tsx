@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Lock, Clock, ShieldCheck, Tag, AlertCircle, Copy, Bitcoin } from 'lucide-react';
+import { X, Lock, Clock, AlertCircle, Bitcoin } from 'lucide-react';
 import { ReservationHold, Order, DigitalTicket } from '../types';
 import { formatPrice } from '../lib/formatters';
 import { api } from '../lib/api';
@@ -212,7 +212,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             ) : (
               <div className="border border-[#EAEAEA] rounded-xl p-4 space-y-3">
                 <div className="flex items-center gap-2 text-sm font-semibold text-[#111111]"><Bitcoin className="w-5 h-5" /> Bitcoin (BTC)</div>
-                <p className="text-xs text-[#717171]">Send the exact BTC amount shown below to this wallet. The BTC quote is calculated at submission using the current exchange rate.</p>
+                <p className="text-xs text-[#717171]">Send the exact BTC amount shown below to this wallet. The live BTC quote below is valid for five minutes and is rechecked when you submit.</p>
                 <div className="bg-slate-50 rounded-lg p-3 space-y-2">
                   <p className="text-[10px] uppercase tracking-wider text-[#717171]">Wallet address</p>
                   <p className="text-xs font-mono break-all text-[#111111]">{bitcoinConfig?.address || 'Loading wallet address…'}</p>
