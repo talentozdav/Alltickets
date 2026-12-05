@@ -25,12 +25,14 @@ interface AdminPortalProps {
 export const AdminPortal: React.FC<AdminPortalProps> = ({ events, currency, onRefreshEvents }) => {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
-  const [activeTab, setActiveTab] = useState<'metrics' | 'moderation' | 'discovery' | 'fees' | 'audit'>('metrics');
+  const [activeTab, setActiveTab] = useState<'metrics' | 'moderation' | 'discovery' | 'bitcoin' | 'fees' | 'audit'>('metrics');
   const [feePercent, setFeePercent] = useState('5.0');
   const [feeFixed, setFeeFixed] = useState('150');
   const [feeSaveSuccess, setFeeSaveSuccess] = useState(false);
   const [discoveryEvents, setDiscoveryEvents] = useState<any[]>([]);
   const [discoveryLoading, setDiscoveryLoading] = useState(false);
+  const [bitcoinPayments, setBitcoinPayments] = useState<any[]>([]);
+  const [bitcoinLoading, setBitcoinLoading] = useState(false);
 
   useEffect(() => {
     loadAdminData();
@@ -47,6 +49,34 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ events, currency, onRe
     } catch (err) {
       console.error('Failed to load admin stats', err);
     }
+  };
+
+  const loadBitcoinPayments = async () => {
+    setBitcoinLoading(true);
+    try {
+      const token = api.getSessionToken();
+      const response = await fetch('/api/admin/bitcoin-payments', { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Unable to load Bitcoin payment queue');
+      setBitcoinPayments(data.payments || []);
+    } catch (error: any) { alert(error.message || 'Unable to load Bitcoin payment queue'); }
+    finally { setBitcoinLoading(false); }
+  };
+
+  const reviewBitcoinPayment = async (id: string, decision: 'approved' | 'rejected') => {
+    const reason = decision === 'rejected' ? (window.prompt('Reason for rejection?') || 'Transaction could not be verified.') : undefined;
+    try {
+      const token = api.getSessionToken();
+      const response = await fetch(`/api/admin/bitcoin-payments/${id}/review`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ decision, reason }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Payment review failed');
+      await loadBitcoinPayments();
+      await loadAdminData();
+      alert(data.message || 'Payment review completed.');
+    } catch (error: any) { alert(error.message || 'Payment review failed'); }
   };
 
   const loadDiscoveryQueue = async () => {
@@ -155,6 +185,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ events, currency, onRe
           Daily Discoveries
         </button>
         <button
+          onClick={() => { setActiveTab('bitcoin'); loadBitcoinPayments(); }}
+          className={`flex-1 py-1.5 px-3 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+            activeTab === 'bitcoin' ? 'bg-white text-[#111111] shadow-xs' : 'text-[#717171] hover:text-[#111111]'
+          }`}
+        >
+          Bitcoin Payments
+        </button>
+        <button
           onClick={() => setActiveTab('fees')}
           className={`flex-1 py-1.5 px-3 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
             activeTab === 'fees' ? 'bg-white text-[#111111] shadow-xs' : 'text-[#717171] hover:text-[#111111]'
@@ -171,6 +209,29 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ events, currency, onRe
           Audit Logs
         </button>
       </div>
+
+      {activeTab === 'bitcoin' && (
+        <div className="bg-white border border-[#EAEAEA] rounded-xl overflow-hidden">
+          <div className="p-5 border-b border-[#EAEAEA] flex items-center justify-between">
+            <div><h3 className="text-sm font-bold">Bitcoin payment verification</h3><p className="text-xs text-[#717171] mt-1">Verify each transaction on the Bitcoin blockchain before approval. Expected review window: within one hour.</p></div>
+            <button onClick={loadBitcoinPayments} className="text-xs font-semibold text-[#315EFB]">Refresh</button>
+          </div>
+          {bitcoinLoading ? <p className="p-6 text-sm text-[#717171]">Loading submissions…</p> : bitcoinPayments.length === 0 ? <p className="p-6 text-sm text-[#717171]">No Bitcoin payment submissions yet.</p> : (
+            <div className="divide-y divide-[#EAEAEA]">{bitcoinPayments.map(payment => (
+              <div key={payment.id} className="p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div><h4 className="text-sm font-bold">{payment.billing_name} · {payment.billing_email}</h4><p className="text-xs text-[#717171]">{payment.currency} {(payment.amount_cents / 100).toFixed(2)} · {Number(payment.btc_amount).toFixed(8)} BTC</p></div>
+                  <span className={`text-[11px] font-semibold rounded-full px-2.5 py-1 ${payment.status === 'pending' ? 'bg-amber-50 text-amber-700' : payment.status === 'approved' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{payment.status}</span>
+                </div>
+                <div className="text-xs space-y-1"><p><strong>Transaction ID:</strong></p><p className="font-mono break-all">{payment.transaction_id}</p><p className="text-[#717171]">Submitted: {formatDateTime(payment.submitted_at)} · Rate: {Number(payment.exchange_rate).toLocaleString()} {payment.currency}/BTC</p></div>
+                {payment.status === 'pending' && <div className="flex gap-2"><button onClick={() => reviewBitcoinPayment(payment.id, 'approved')} className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Approve & issue tickets</button><button onClick={() => reviewBitcoinPayment(payment.id, 'rejected')} className="px-4 py-2 rounded-lg bg-red-50 text-red-700 text-xs font-semibold">Reject</button></div>}
+                {payment.status === 'approved' && <p className="text-xs text-emerald-700">Order: {payment.order_id || 'Created'}</p>}
+                {payment.status === 'rejected' && <p className="text-xs text-red-700">Reason: {payment.rejection_reason || 'Not provided'}</p>}
+              </div>
+            ))}</div>
+          )}
+        </div>
+      )}
 
       {activeTab === 'discovery' && (
         <div className="bg-white border border-[#EAEAEA] rounded-xl overflow-hidden">
