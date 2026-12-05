@@ -21,8 +21,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [transactionId, setTransactionId] = useState('');
   const [submittedPayment, setSubmittedPayment] = useState<any>(null);
   const [bitcoinConfig, setBitcoinConfig] = useState<any>(null);
+  const [bitcoinQuote, setBitcoinQuote] = useState<any>(null);
 
-  useEffect(() => { api.getBitcoinConfig().then(setBitcoinConfig).catch(() => setBitcoinConfig(null)); }, []);
+  useEffect(() => {
+    api.getBitcoinConfig().then(setBitcoinConfig).catch(() => setBitcoinConfig(null));
+    api.getBitcoinQuote(reservation.id).then(setBitcoinQuote).catch(() => setBitcoinQuote(null));
+  }, [reservation.id]);
   const [promoInput, setPromoInput] = useState('');
   const [appliedPromo, setAppliedPromo] = useState<{ code: string; discountPercentage: number } | null>(null);
   const [promoError, setPromoError] = useState<string | null>(null);
@@ -84,7 +88,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         reservationId: reservation.id,
         billingName: billingName.trim(),
         billingEmail: billingEmail.trim(),
-        transactionId: transactionId.trim()
+        transactionId: transactionId.trim(),
+        quotedBtcAmount: bitcoinQuote?.btcAmount,
+        quotedAt: bitcoinQuote?.quotedAt
       });
       setSubmittedPayment(result);
     } catch (err: any) {
@@ -258,7 +264,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   <p className="text-xs font-mono break-all text-[#111111]">{bitcoinConfig?.address || 'Loading wallet address…'}</p>
                   <button type="button" onClick={() => navigator.clipboard?.writeText(bitcoinConfig?.address || '')} className="text-xs font-semibold text-[#315EFB]">Copy wallet address</button>
                 </div>
-                <p className="text-xs text-[#717171]">Fiat total: <strong>{formatPrice(finalTotalCents, reservation.currency)}</strong>. Your exact BTC amount will be calculated and displayed after you submit the transaction ID. Send only the equivalent amount quoted for this order.</p>
+                <p className="text-xs text-[#717171]">Fiat total: <strong>{formatPrice(finalTotalCents, reservation.currency)}</strong>. Exact BTC to send: <strong className="font-mono">{bitcoinQuote ? `${bitcoinQuote.btcAmount.toFixed(8)} BTC` : 'Loading live quote…'}</strong>. Quote valid for five minutes.</p>
                 <div>
                   <label className="text-[11px] font-medium text-[#717171] block mb-1">Bitcoin transaction ID (64 characters)</label>
                   <input type="text" required value={transactionId} onChange={e => setTransactionId(e.target.value.trim())} maxLength={64} placeholder="Paste your Bitcoin transaction hash" className="w-full text-xs px-3 py-2 border border-[#EAEAEA] rounded-lg font-mono" />
@@ -279,7 +285,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           {!submittedPayment && <div className="pt-2">
             <button
               type="submit"
-              disabled={isSubmitting || secondsRemaining <= 0 || Boolean(submittedPayment)}
+              disabled={isSubmitting || secondsRemaining <= 0 || Boolean(submittedPayment) || !bitcoinQuote}
               className="w-full py-3 px-4 bg-[#315EFB] hover:bg-[#254bd6] text-white text-sm font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm flex items-center justify-center gap-2"
             >
               {isSubmitting ? (
