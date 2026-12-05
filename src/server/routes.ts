@@ -1013,7 +1013,7 @@ apiRouter.post('/bitcoin/submit', rateLimiter(5, 60000), requireAuth, async (req
 
 apiRouter.get('/admin/bitcoin-payments', requireRole(['admin']), async (_req: Request, res: Response) => {
   if (!supabase) return res.status(503).json({ error: 'Payment database unavailable.' });
-  const { data, error } = await supabase.schema('private').from('bitcoin_payment_submissions')
+  const { data, error } = await supabase.from('bitcoin_payment_submissions')
     .select('*').order('submitted_at', { ascending: true }).limit(200);
   if (error) return res.status(500).json({ error: 'Unable to load Bitcoin payment queue.' });
   res.json({ payments: data || [] });
@@ -1024,7 +1024,7 @@ apiRouter.post('/admin/bitcoin-payments/:id/review', requireRole(['admin']), asy
   const user = (req as any).user as SessionPayload;
   const { decision, reason } = req.body || {};
   if (!['approved', 'rejected'].includes(decision)) return res.status(400).json({ error: 'Choose approve or reject.' });
-  const { data: payment, error: lookupError } = await supabase.schema('private').from('bitcoin_payment_submissions')
+  const { data: payment, error: lookupError } = await supabase.from('bitcoin_payment_submissions')
     .select('*').eq('id', req.params.id).single();
   if (lookupError || !payment) return res.status(404).json({ error: 'Bitcoin payment submission not found.' });
   if (payment.status !== 'pending') return res.status(409).json({ error: 'This payment has already been reviewed.' });
@@ -1037,7 +1037,7 @@ apiRouter.post('/admin/bitcoin-payments/:id/review', requireRole(['admin']), asy
       billingEmail: payment.billing_email
     });
     if (!result.success || !result.order) return res.status(409).json({ error: result.error || 'Could not complete order.' });
-    const { error: updateError } = await supabase.schema('private').from('bitcoin_payment_submissions').update({
+    const { error: updateError } = await supabase.from('bitcoin_payment_submissions').update({
       status: 'approved', reviewed_at: new Date().toISOString(), reviewed_by: user.userId, order_id: result.order.id
     }).eq('id', payment.id).eq('status', 'pending');
     if (updateError) return res.status(500).json({ error: 'Order created but payment review record could not be updated. Contact support immediately.' });
@@ -1045,7 +1045,7 @@ apiRouter.post('/admin/bitcoin-payments/:id/review', requireRole(['admin']), asy
     dataStore.saveToDisk();
     return res.json({ success: true, order: result.order, message: 'Payment approved and tickets issued.' });
   }
-  const { error: updateError } = await supabase.schema('private').from('bitcoin_payment_submissions').update({
+  const { error: updateError } = await supabase.from('bitcoin_payment_submissions').update({
     status: 'rejected', reviewed_at: new Date().toISOString(), reviewed_by: user.userId,
     rejection_reason: sanitizeText(typeof reason === 'string' ? reason : 'Transaction could not be verified.', 300)
   }).eq('id', payment.id).eq('status', 'pending');
