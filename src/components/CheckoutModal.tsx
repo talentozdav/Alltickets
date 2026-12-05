@@ -27,9 +27,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     api.getBitcoinConfig().then(setBitcoinConfig).catch(() => setBitcoinConfig(null));
     api.getBitcoinQuote(reservation.id).then(setBitcoinQuote).catch(() => setBitcoinQuote(null));
   }, [reservation.id]);
-  const [promoInput, setPromoInput] = useState('');
-  const [appliedPromo, setAppliedPromo] = useState<{ code: string; discountPercentage: number } | null>(null);
-  const [promoError, setPromoError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -53,23 +50,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const seconds = secondsRemaining % 60;
   const timeFormatted = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 
-  const discountCents = appliedPromo
-    ? Math.round((reservation.subtotalCents * appliedPromo.discountPercentage) / 100)
-    : 0;
-
-  const finalTotalCents = Math.max(0, reservation.subtotalCents + reservation.serviceFeeCents - discountCents);
-
-  const handleApplyPromo = async () => {
-    if (!promoInput.trim()) return;
-    setPromoError(null);
-    try {
-      const res = await api.verifyPromoCode(promoInput.trim());
-      setAppliedPromo(res);
-      setPromoInput('');
-    } catch (err: any) {
-      setPromoError(err.message || 'Invalid promotional code');
-    }
-  };
+  const finalTotalCents = reservation.totalCents;
 
   const handleCompleteOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -181,33 +162,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </span>
               </div>
             </div>
-          </div>
-
-          {/* Promo Code Input */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-[#717171] flex items-center gap-1.5">
-              <Tag className="w-3.5 h-3.5" />
-              <span>Promotional / Access Code</span>
-            </label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                placeholder="e.g. ALLACCESS10"
-                value={promoInput}
-                onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
-                className="flex-1 text-xs px-3 py-2 border border-[#EAEAEA] rounded-lg font-mono focus:outline-hidden focus:border-[#315EFB]"
-              />
-              <button
-                type="button"
-                onClick={handleApplyPromo}
-                className="px-3.5 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-lg text-[#111111] transition-colors"
-              >
-                Apply
-              </button>
-            </div>
-            {promoError && (
-              <p className="text-[11px] text-red-600 font-medium">{promoError}</p>
-            )}
           </div>
 
           {/* Billing & Contact Information */}
