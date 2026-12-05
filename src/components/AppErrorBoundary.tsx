@@ -22,7 +22,7 @@ export class AppErrorBoundary extends React.Component<Props, State> {
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-600">AllTickets.store</p>
             <h1 className="mt-4 text-2xl font-bold">We’re restoring your experience</h1>
             <p className="mt-3 text-sm leading-6 text-slate-600">The page encountered a temporary display problem. Your account and ticket information have not been changed. Please reload the page.</p>
-            <button onClick={() => window.location.reload()} className="mt-6 rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-700">Reload AllTickets</button>
+            <button onClick={() => { const next = new URL(window.location.href); next.searchParams.set('_refresh', String(Date.now())); window.location.replace(next.toString()); }} className="mt-6 rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-700">Reload AllTickets</button>
           </section>
         </main>
       );
