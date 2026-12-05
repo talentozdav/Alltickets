@@ -3,11 +3,49 @@ import App from './App.tsx';
 import './index.css';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 
+type ClientErrorPayload = { kind: string; message: string; stack?: string };
+
+const reportClientError = (payload: ClientErrorPayload) => {
+  const body = JSON.stringify({
+    kind: String(payload.kind || 'unknown').slice(0, 40),
+    message: String(payload.message || 'Unknown client error').slice(0, 500),
+    stack: String(payload.stack || '').slice(0, 1800),
+  });
+  fetch('/api/client-errors', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body,
+    keepalive: true,
+  }).catch(() => undefined);
+};
+
+window.addEventListener('error', (event) => {
+  reportClientError({
+    kind: 'window-error',
+    message: event.message || 'Uncaught browser error',
+    stack: event.error instanceof Error ? event.error.stack : '',
+  });
+});
+
+window.addEventListener('unhandledrejection', (event) => {
+  reportClientError({
+    kind: 'unhandled-rejection',
+    message: event.reason instanceof Error ? event.reason.message : String(event.reason),
+    stack: event.reason instanceof Error ? event.reason.stack : '',
+  });
+});
+
 const rootElement = document.getElementById('root');
-if (!rootElement) throw new Error('AllTickets root element is missing.');
+if (!rootElement) {
+  reportClientError({ kind: 'startup', message: 'AllTickets root element is missing.' });
+  throw new Error('AllTickets root element is missing.');
+}
 
 createRoot(rootElement).render(
   <AppErrorBoundary>
     <App />
   </AppErrorBoundary>
 );
+
+document.documentElement.setAttribute('data-alltickets-ready', 'true');
+document.getElementById('startup-recovery')?.setAttribute('hidden', '');
