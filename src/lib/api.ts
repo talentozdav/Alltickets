@@ -138,8 +138,9 @@ export const api = {
   },
 
   async getBitcoinConfig(): Promise<any> { const res = await fetch('/api/bitcoin/config'); const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Bitcoin unavailable'); return data; },
+  async getBitcoinQuote(reservationId: string): Promise<any> { const res = await fetch(`/api/bitcoin/quote?reservationId=${encodeURIComponent(reservationId)}`, { headers: authHeaders() }); const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Bitcoin quote unavailable'); return data; },
 
-  async submitBitcoinPayment(params: { reservationId: string; billingName: string; billingEmail: string; transactionId: string }): Promise<any> {
+  async submitBitcoinPayment(params: { reservationId: string; billingName: string; billingEmail: string; transactionId: string; quotedBtcAmount: number; quotedAt: string }): Promise<any> {
     const res = await fetch('/api/bitcoin/submit', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(params) });
     const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Bitcoin submission failed'); return data;
   },
