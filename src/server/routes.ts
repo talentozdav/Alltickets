@@ -920,6 +920,120 @@ apiRouter.post('/admin/discovery/:id/review', requireRole(['admin']), async (req
 });
 
 // ==========================================
+ // MANUAL BITCOIN PAYMENT SUBMISSIONS
+// ==========================================
+const ALLTICKETS_BTC_ADDRESS = '1PVuR8mbkTpJXuGoVZGnZJNxdWKh1j7Anm';
+
+apiRouter.get('/bitcoin/config', (_req: Request, res: Response) => {
+  res.json({ enabled: true, address: ALLTICKETS_BTC_ADDRESS, reviewWindowMinutes: 60, method: 'manual' });
+});
+
+apiRouter.post('/bitcoin/submit', rateLimiter(5, 60000), requireAuth, async (req: Request, res: Response) => {
+  if (!supabase) return res.status(503).json({ error: 'Payment submission is temporarily unavailable.' });
+  const user = (req as any).user as SessionPayload;
+  const { reservationId, billingName, billingEmail, transactionId } = req.body || {};
+  if (!reservationId || typeof reservationId !== 'string' ||
+      !billingName || typeof billingName !== 'string' || billingName.trim().length < 2 ||
+      !isValidEmail(billingEmail) ||
+      !transactionId || typeof transactionId !== 'string' || !/^[a-fA-F0-9]{64}$/.test(transactionId.trim())) {
+    return res.status(400).json({ error: 'Enter your name, a valid email, and the 64-character Bitcoin transaction ID.' });
+  }
+  const reservation = dataStore.reservations.get(reservationId);
+  if (!reservation || reservation.userId !== user.userId) {
+    return res.status(404).json({ error: 'Reservation not found or expired. Please select tickets again.' });
+  }
+  if (new Date(reservation.expiresAt).getTime() <= Date.now()) {
+    dataStore.releaseReservation(reservationId, 'Expired before Bitcoin transaction submission');
+    return res.status(409).json({ error: 'Your reservation expired. Please select tickets again.' });
+  }
+  try {
+    const ratesResponse = await fetch('https://api.coinbase.com/v2/exchange-rates?currency=BTC');
+    if (!ratesResponse.ok) throw new Error('Bitcoin exchange rate unavailable');
+    const ratesPayload: any = await ratesResponse.json();
+    const fiatPerBtc = Number(ratesPayload?.data?.rates?.[reservation.currency]);
+    if (!Number.isFinite(fiatPerBtc) || fiatPerBtc <= 0) throw new Error('Bitcoin exchange rate unavailable');
+    const fiatAmount = reservation.totalCents / 100;
+    const btcAmount = Number((fiatAmount / fiatPerBtc).toFixed(8));
+    if (!Number.isFinite(btcAmount) || btcAmount <= 0) throw new Error('Invalid Bitcoin quote');
+    const extendedExpiry = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+    reservation.expiresAt = extendedExpiry;
+    dataStore.saveToDisk();
+    const { data, error } = await supabase.schema('private').from('bitcoin_payment_submissions').insert({
+      reservation_id: reservationId,
+      user_id: user.userId,
+      billing_name: sanitizeText(billingName, 100),
+      billing_email: billingEmail.toLowerCase().trim(),
+      transaction_id: transactionId.trim().toLowerCase(),
+      amount_cents: reservation.totalCents,
+      currency: reservation.currency,
+      btc_amount: btcAmount,
+      exchange_rate: fiatPerBtc,
+      status: 'pending'
+    }).select('id, reservation_id, transaction_id, amount_cents, currency, btc_amount, exchange_rate, status, submitted_at').single();
+    if (error) {
+      if (error.code === '23505') return res.status(409).json({ error: 'This transaction ID has already been submitted.' });
+      throw error;
+    }
+    dataStore.recordAuditLog(user.userId, 'BITCOIN_PAYMENT_SUBMITTED', 'BitcoinPayment', data.id, 'Bitcoin transaction submitted for manual verification.');
+    dataStore.saveToDisk();
+    return res.status(201).json({
+      payment: data,
+      walletAddress: ALLTICKETS_BTC_ADDRESS,
+      message: 'Bitcoin payment submitted. An administrator will review it within one hour. Tickets are not issued until approval.'
+    });
+  } catch (error: any) {
+    console.error('Bitcoin payment submission failed:', error?.message || error);
+    return res.status(503).json({ error: 'Could not create a Bitcoin payment request. Please retry; no payment submission was recorded.' });
+  }
+});
+
+apiRouter.get('/admin/bitcoin-payments', requireRole(['admin']), async (_req: Request, res: Response) => {
+  if (!supabase) return res.status(503).json({ error: 'Payment database unavailable.' });
+  const { data, error } = await supabase.schema('private').from('bitcoin_payment_submissions')
+    .select('*').order('submitted_at', { ascending: true }).limit(200);
+  if (error) return res.status(500).json({ error: 'Unable to load Bitcoin payment queue.' });
+  res.json({ payments: data || [] });
+});
+
+apiRouter.post('/admin/bitcoin-payments/:id/review', requireRole(['admin']), async (req: Request, res: Response) => {
+  if (!supabase) return res.status(503).json({ error: 'Payment database unavailable.' });
+  const user = (req as any).user as SessionPayload;
+  const { decision, reason } = req.body || {};
+  if (!['approved', 'rejected'].includes(decision)) return res.status(400).json({ error: 'Choose approve or reject.' });
+  const { data: payment, error: lookupError } = await supabase.schema('private').from('bitcoin_payment_submissions')
+    .select('*').eq('id', req.params.id).single();
+  if (lookupError || !payment) return res.status(404).json({ error: 'Bitcoin payment submission not found.' });
+  if (payment.status !== 'pending') return res.status(409).json({ error: 'This payment has already been reviewed.' });
+  if (decision === 'approved') {
+    const reservation = dataStore.reservations.get(payment.reservation_id);
+    if (!reservation || reservation.userId !== payment.user_id) return res.status(409).json({ error: 'The reserved tickets are no longer available. Do not approve this payment; contact the customer.' });
+    const result = await dataStore.confirmOrder({
+      reservationId: payment.reservation_id,
+      billingName: payment.billing_name,
+      billingEmail: payment.billing_email
+    });
+    if (!result.success || !result.order) return res.status(409).json({ error: result.error || 'Could not complete order.' });
+    const { error: updateError } = await supabase.schema('private').from('bitcoin_payment_submissions').update({
+      status: 'approved', reviewed_at: new Date().toISOString(), reviewed_by: user.userId, order_id: result.order.id
+    }).eq('id', payment.id).eq('status', 'pending');
+    if (updateError) return res.status(500).json({ error: 'Order created but payment review record could not be updated. Contact support immediately.' });
+    dataStore.recordAuditLog(user.userId, 'BITCOIN_PAYMENT_APPROVED', 'BitcoinPayment', payment.id, 'Bitcoin payment verified manually; order ' + result.order.orderNumber + ' created and tickets issued.');
+    dataStore.saveToDisk();
+    return res.json({ success: true, order: result.order, message: 'Payment approved and tickets issued.' });
+  }
+  const { error: updateError } = await supabase.schema('private').from('bitcoin_payment_submissions').update({
+    status: 'rejected', reviewed_at: new Date().toISOString(), reviewed_by: user.userId,
+    rejection_reason: sanitizeText(typeof reason === 'string' ? reason : 'Transaction could not be verified.', 300)
+  }).eq('id', payment.id).eq('status', 'pending');
+  if (updateError) return res.status(500).json({ error: 'Unable to reject payment.' });
+  dataStore.releaseReservation(payment.reservation_id, 'Bitcoin payment rejected by administrator');
+  dataStore.recordAuditLog(user.userId, 'BITCOIN_PAYMENT_REJECTED', 'BitcoinPayment', payment.id, 'Bitcoin payment rejected after manual review.');
+  dataStore.saveToDisk();
+  return res.json({ success: true, message: 'Payment rejected and reservation released.' });
+});
+
+
+// ==========================================
 // 9. SYSTEM INTEGRATION PROBER & HEALTH
 // ==========================================
 
