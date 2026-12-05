@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Lock, Clock, CreditCard, ShieldCheck, Tag, AlertCircle } from 'lucide-react';
+import { X, Lock, Clock, AlertCircle, Bitcoin } from 'lucide-react';
 import { ReservationHold, Order, DigitalTicket } from '../types';
 import { formatPrice } from '../lib/formatters';
 import { api } from '../lib/api';
@@ -18,12 +18,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [secondsRemaining, setSecondsRemaining] = useState<number>(600);
   const [billingName, setBillingName] = useState('Alexander Wright');
   const [billingEmail, setBillingEmail] = useState('customer@alltickets.store');
-  const [cardNumber, setCardNumber] = useState('4242 •••• •••• 4242');
-  const [cardExpiry, setCardExpiry] = useState('12/28');
-  const [cardCvc, setCardCvc] = useState('890');
-  const [promoInput, setPromoInput] = useState('');
-  const [appliedPromo, setAppliedPromo] = useState<{ code: string; discountPercentage: number } | null>(null);
-  const [promoError, setPromoError] = useState<string | null>(null);
+  const [transactionId, setTransactionId] = useState('');
+  const [submittedPayment, setSubmittedPayment] = useState<any>(null);
+  const [bitcoinConfig, setBitcoinConfig] = useState<any>(null);
+  const [bitcoinQuote, setBitcoinQuote] = useState<any>(null);
+
+  useEffect(() => {
+    api.getBitcoinConfig().then(setBitcoinConfig).catch(() => setBitcoinConfig(null));
+    api.getBitcoinQuote(reservation.id).then(setBitcoinQuote).catch(() => setBitcoinQuote(null));
+  }, [reservation.id]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -47,61 +50,37 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const seconds = secondsRemaining % 60;
   const timeFormatted = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 
-  const discountCents = appliedPromo
-    ? Math.round((reservation.subtotalCents * appliedPromo.discountPercentage) / 100)
-    : 0;
-
-  const finalTotalCents = Math.max(0, reservation.subtotalCents + reservation.serviceFeeCents - discountCents);
-
-  const handleApplyPromo = async () => {
-    if (!promoInput.trim()) return;
-    setPromoError(null);
-    try {
-      const res = await api.verifyPromoCode(promoInput.trim());
-      setAppliedPromo(res);
-      setPromoInput('');
-    } catch (err: any) {
-      setPromoError(err.message || 'Invalid promotional code');
-    }
-  };
+  const finalTotalCents = reservation.totalCents;
 
   const handleCompleteOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (secondsRemaining <= 0) {
-      setErrorMessage('Hold expired. Please re-select tickets.');
+      setErrorMessage('Your reservation expired. Please select tickets again.');
       return;
     }
-    if (!billingName.trim() || !billingEmail.trim()) {
-      setErrorMessage('Please fill out all billing details.');
+    if (!billingName.trim() || !billingEmail.trim() || !/^[a-fA-F0-9]{64}$/.test(transactionId.trim())) {
+      setErrorMessage('Enter your full name, email, and valid 64-character Bitcoin transaction ID.');
       return;
     }
-
     setIsSubmitting(true);
     setErrorMessage(null);
-
     try {
-      // 1. Create server-side payment intent
-      const intent = await api.createPaymentIntent({
-        reservationId: reservation.id,
-        billingEmail: billingEmail.trim(),
-        promoCode: appliedPromo?.code,
-      });
-
-      // 2. Authorize and issue tickets with verified payment intent ID
-      const res = await api.checkout({
+      const result = await api.submitBitcoinPayment({
         reservationId: reservation.id,
         billingName: billingName.trim(),
         billingEmail: billingEmail.trim(),
-        promoCode: appliedPromo?.code,
-        paymentIntentId: intent.paymentIntentId,
+        transactionId: transactionId.trim(),
+        quotedBtcAmount: bitcoinQuote?.btcAmount,
+        quotedAt: bitcoinQuote?.quotedAt
       });
-
-      onSuccess(res.order, res.tickets);
+      setSubmittedPayment(result);
     } catch (err: any) {
-      setErrorMessage(err.message || 'Payment processing failed. Please try again.');
+      setErrorMessage(err.message || 'Bitcoin payment submission failed. Please try again.');
+    } finally {
       setIsSubmitting(false);
     }
   };
+
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
@@ -185,33 +164,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             </div>
           </div>
 
-          {/* Promo Code Input */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-[#717171] flex items-center gap-1.5">
-              <Tag className="w-3.5 h-3.5" />
-              <span>Promotional / Access Code</span>
-            </label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                placeholder="e.g. ALLACCESS10"
-                value={promoInput}
-                onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
-                className="flex-1 text-xs px-3 py-2 border border-[#EAEAEA] rounded-lg font-mono focus:outline-hidden focus:border-[#315EFB]"
-              />
-              <button
-                type="button"
-                onClick={handleApplyPromo}
-                className="px-3.5 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-lg text-[#111111] transition-colors"
-              >
-                Apply
-              </button>
-            </div>
-            {promoError && (
-              <p className="text-[11px] text-red-600 font-medium">{promoError}</p>
-            )}
-          </div>
-
           {/* Billing & Contact Information */}
           <div className="space-y-3">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-[#717171]">
@@ -245,49 +197,35 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             </div>
           </div>
 
-          {/* Payment Method (Stripe Test Simulation) */}
+          {/* Bitcoin manual payment instructions */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#717171]">
-                Payment Method
-              </h3>
-              <span className="text-[11px] text-[#717171] flex items-center gap-1 font-mono">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                Stripe 256-Bit Encrypted
-              </span>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#717171]">Pay with Bitcoin</h3>
+              <span className="text-[11px] text-amber-700 font-semibold">Manual verification</span>
             </div>
-
-            <div className="border border-[#EAEAEA] rounded-xl p-3.5 space-y-3 bg-white">
-              <div className="flex items-center justify-between text-xs text-[#717171]">
-                <div className="flex items-center gap-2">
-                  <CreditCard className="w-4 h-4 text-[#315EFB]" />
-                  <span className="font-medium text-[#111111]">Card Details (Sandbox Mode)</span>
+            {submittedPayment ? (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 space-y-2">
+                <p className="text-sm font-bold text-emerald-800">Payment submitted for review</p>
+                <p className="text-xs text-emerald-800">Your transaction ID has been received. An administrator will review it within one hour. Tickets will appear in your wallet only after approval.</p>
+                <p className="text-xs font-mono break-all text-emerald-900">Reference: {submittedPayment.payment?.id}</p>
+              </div>
+            ) : (
+              <div className="border border-[#EAEAEA] rounded-xl p-4 space-y-3">
+                <div className="flex items-center gap-2 text-sm font-semibold text-[#111111]"><Bitcoin className="w-5 h-5" /> Bitcoin (BTC)</div>
+                <p className="text-xs text-[#717171]">Send the exact BTC amount shown below to this wallet. The live BTC quote below is valid for five minutes and is rechecked when you submit.</p>
+                <div className="bg-slate-50 rounded-lg p-3 space-y-2">
+                  <p className="text-[10px] uppercase tracking-wider text-[#717171]">Wallet address</p>
+                  <p className="text-xs font-mono break-all text-[#111111]">{bitcoinConfig?.address || 'Loading wallet address…'}</p>
+                  <button type="button" onClick={() => navigator.clipboard?.writeText(bitcoinConfig?.address || '')} className="text-xs font-semibold text-[#315EFB]">Copy wallet address</button>
                 </div>
-                <span className="text-[11px] text-slate-400">Visa / Mastercard / Amex</span>
+                <p className="text-xs text-[#717171]">Fiat total: <strong>{formatPrice(finalTotalCents, reservation.currency)}</strong>. Exact BTC to send: <strong className="font-mono">{bitcoinQuote ? `${bitcoinQuote.btcAmount.toFixed(8)} BTC` : 'Loading live quote…'}</strong>. Quote valid for five minutes.</p>
+                <div>
+                  <label className="text-[11px] font-medium text-[#717171] block mb-1">Bitcoin transaction ID (64 characters)</label>
+                  <input type="text" required value={transactionId} onChange={e => setTransactionId(e.target.value.trim())} maxLength={64} placeholder="Paste your Bitcoin transaction hash" className="w-full text-xs px-3 py-2 border border-[#EAEAEA] rounded-lg font-mono" />
+                </div>
+                <p className="text-[11px] text-amber-700">Keep your reservation active while paying. Do not submit a transaction until it has been broadcast to the Bitcoin network.</p>
               </div>
-
-              <input
-                type="text"
-                readOnly
-                value={cardNumber}
-                className="w-full text-xs px-3 py-2 border border-[#EAEAEA] rounded-lg font-mono bg-slate-50 text-[#111111]"
-              />
-
-              <div className="grid grid-cols-2 gap-3">
-                <input
-                  type="text"
-                  readOnly
-                  value={`Expires: ${cardExpiry}`}
-                  className="text-xs px-3 py-2 border border-[#EAEAEA] rounded-lg font-mono bg-slate-50 text-[#717171]"
-                />
-                <input
-                  type="text"
-                  readOnly
-                  value={`CVC: ${cardCvc}`}
-                  className="text-xs px-3 py-2 border border-[#EAEAEA] rounded-lg font-mono bg-slate-50 text-[#717171]"
-                />
-              </div>
-            </div>
+            )}
           </div>
 
           {errorMessage && (
@@ -298,28 +236,28 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           )}
 
           {/* Submit Action */}
-          <div className="pt-2">
+          {!submittedPayment && <div className="pt-2">
             <button
               type="submit"
-              disabled={isSubmitting || secondsRemaining <= 0}
+              disabled={isSubmitting || secondsRemaining <= 0 || Boolean(submittedPayment) || !bitcoinQuote}
               className="w-full py-3 px-4 bg-[#315EFB] hover:bg-[#254bd6] text-white text-sm font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm flex items-center justify-center gap-2"
             >
               {isSubmitting ? (
                 <>
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Authorizing Payment & Issuing Tickets...</span>
+                  <span>Submitting Bitcoin transaction...</span>
                 </>
               ) : (
                 <>
                   <Lock className="w-4 h-4" />
-                  <span>Pay {formatPrice(finalTotalCents, reservation.currency)} & Issue Digital Tickets</span>
+                  <span>Submit Bitcoin payment for review</span>
                 </>
               )}
             </button>
             <p className="text-[11px] text-center text-[#717171] mt-2">
-              Official ticket issuer. Orders verified against server inventory and signed cryptographically.
+              Manual review is normally completed within one hour. Tickets are issued only after an administrator verifies the payment.
             </p>
-          </div>
+          </div>}
         </form>
       </div>
     </div>
