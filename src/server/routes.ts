@@ -928,10 +928,30 @@ apiRouter.get('/bitcoin/config', (_req: Request, res: Response) => {
   res.json({ enabled: true, address: ALLTICKETS_BTC_ADDRESS, reviewWindowMinutes: 60, method: 'manual' });
 });
 
+apiRouter.get('/bitcoin/quote', requireAuth, async (req: Request, res: Response) => {
+  const user = (req as any).user as SessionPayload;
+  const reservationId = String(req.query.reservationId || '');
+  const reservation = dataStore.reservations.get(reservationId);
+  if (!reservation || reservation.userId !== user.userId || new Date(reservation.expiresAt).getTime() <= Date.now()) {
+    return res.status(404).json({ error: 'Reservation not found or expired.' });
+  }
+  try {
+    const response = await fetch('https://api.coinbase.com/v2/exchange-rates?currency=BTC');
+    if (!response.ok) throw new Error('Rate unavailable');
+    const payload: any = await response.json();
+    const rate = Number(payload?.data?.rates?.[reservation.currency]);
+    if (!Number.isFinite(rate) || rate <= 0) throw new Error('Rate unavailable');
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({ currency: reservation.currency, fiatAmount: reservation.totalCents / 100, btcAmount: Number(((reservation.totalCents / 100) / rate).toFixed(8)), fiatPerBtc: rate, quotedAt: new Date().toISOString(), validForMinutes: 5 });
+  } catch {
+    return res.status(503).json({ error: 'Live Bitcoin exchange rate is unavailable. Please retry shortly.' });
+  }
+});
+
 apiRouter.post('/bitcoin/submit', rateLimiter(5, 60000), requireAuth, async (req: Request, res: Response) => {
   if (!supabase) return res.status(503).json({ error: 'Payment submission is temporarily unavailable.' });
   const user = (req as any).user as SessionPayload;
-  const { reservationId, billingName, billingEmail, transactionId } = req.body || {};
+  const { reservationId, billingName, billingEmail, transactionId, quotedBtcAmount, quotedAt } = req.body || {};
   if (!reservationId || typeof reservationId !== 'string' ||
       !billingName || typeof billingName !== 'string' || billingName.trim().length < 2 ||
       !isValidEmail(billingEmail) ||
@@ -946,6 +966,10 @@ apiRouter.post('/bitcoin/submit', rateLimiter(5, 60000), requireAuth, async (req
     dataStore.releaseReservation(reservationId, 'Expired before Bitcoin transaction submission');
     return res.status(409).json({ error: 'Your reservation expired. Please select tickets again.' });
   }
+  if (!Number.isFinite(Number(quotedBtcAmount)) || Number(quotedBtcAmount) <= 0 ||
+      !quotedAt || (Date.now() - new Date(quotedAt).getTime()) > 5 * 60 * 1000 || new Date(quotedAt).getTime() > Date.now() + 60000) {
+    return res.status(400).json({ error: 'Refresh the Bitcoin quote and submit the exact quoted BTC amount.' });
+  }
   try {
     const ratesResponse = await fetch('https://api.coinbase.com/v2/exchange-rates?currency=BTC');
     if (!ratesResponse.ok) throw new Error('Bitcoin exchange rate unavailable');
@@ -954,11 +978,11 @@ apiRouter.post('/bitcoin/submit', rateLimiter(5, 60000), requireAuth, async (req
     if (!Number.isFinite(fiatPerBtc) || fiatPerBtc <= 0) throw new Error('Bitcoin exchange rate unavailable');
     const fiatAmount = reservation.totalCents / 100;
     const btcAmount = Number((fiatAmount / fiatPerBtc).toFixed(8));
-    if (!Number.isFinite(btcAmount) || btcAmount <= 0) throw new Error('Invalid Bitcoin quote');
+    if (!Number.isFinite(btcAmount) || btcAmount <= 0 || Math.abs(Number(quotedBtcAmount) - btcAmount) / btcAmount > 0.01) return res.status(409).json({ error: 'Bitcoin exchange rate moved by more than 1%. Refresh the quote before submitting.' });
     const extendedExpiry = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
     reservation.expiresAt = extendedExpiry;
     dataStore.saveToDisk();
-    const { data, error } = await supabase.schema('private').from('bitcoin_payment_submissions').insert({
+    const { data, error } = await supabase.from('bitcoin_payment_submissions').insert({
       reservation_id: reservationId,
       user_id: user.userId,
       billing_name: sanitizeText(billingName, 100),
