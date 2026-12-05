@@ -137,6 +137,13 @@ export const api = {
     await fetch(`/api/reservations/${reservationId}`, { method: 'DELETE' });
   },
 
+  async getBitcoinConfig(): Promise<any> { const res = await fetch('/api/bitcoin/config'); const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Bitcoin unavailable'); return data; },
+
+  async submitBitcoinPayment(params: { reservationId: string; billingName: string; billingEmail: string; transactionId: string }): Promise<any> {
+    const res = await fetch('/api/bitcoin/submit', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(params) });
+    const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Bitcoin submission failed'); return data;
+  },
+
   // Stripe Payment Intent Creation
   async createPaymentIntent(params: {
     reservationId: string;
