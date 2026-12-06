@@ -23,6 +23,7 @@ const paymentMethods = [
 type PaymentMethod = typeof paymentMethods[number]['id'];
 
 export const CheckoutModal: React.FC<CheckoutModalProps> = ({ reservation, onClose, onPendingPayment, onSuccess }) => {
+  const [holdExpiresAt, setHoldExpiresAt] = useState(reservation.expiresAt);
   const [secondsRemaining, setSecondsRemaining] = useState(Math.max(0, Math.floor((new Date(reservation.expiresAt).getTime() - Date.now()) / 1000)));
   const [billingName, setBillingName] = useState('');
   const [billingEmail, setBillingEmail] = useState('');
@@ -36,10 +37,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ reservation, onClo
 
   useEffect(() => {
     const interval = window.setInterval(() => {
-      setSecondsRemaining(Math.max(0, Math.floor((new Date(reservation.expiresAt).getTime() - Date.now()) / 1000)));
+      setSecondsRemaining(Math.max(0, Math.floor((new Date(holdExpiresAt).getTime() - Date.now()) / 1000)));
     }, 1000);
     return () => window.clearInterval(interval);
-  }, [reservation.expiresAt]);
+  }, [holdExpiresAt]);
 
   useEffect(() => {
     if (!paymentRequest?.id || !billingEmail) return;
@@ -82,6 +83,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ reservation, onClo
         paymentMethod,
       });
       setPaymentRequest(result.request);
+      const extendedExpiry = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+      setHoldExpiresAt(extendedExpiry);
       setSecondsRemaining(7200);
       onPendingPayment();
     } catch (error: any) {
