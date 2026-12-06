@@ -372,21 +372,142 @@ apiRouter.delete('/reservations/:id', (req: Request, res: Response) => {
   res.json({ success: true });
 });
 
-// Checkout is intentionally paused until marketplace persistence and API hosting are verified.
-// These explicit 503 responses prevent stale clients from initiating simulated or live charges.
-apiRouter.post('/checkout/create-intent', (_req: Request, res: Response) => {
-  res.setHeader('Retry-After', '3600');
-  return res.status(503).json({
-    error: 'Checkout is temporarily paused while AllTickets completes its platform upgrade. No payment has been taken.',
-    code: 'CHECKOUT_PAUSED',
+// Manual payment request workflow. No ticket is issued until an administrator
+// verifies the transfer and approves the request. Provider integrations are enabled
+// separately once valid merchant credentials and receiving details are configured.
+const ALLOWED_MANUAL_PAYMENT_METHODS = ['cash_app', 'paypal', 'zelle', 'venmo', 'chime', 'apple_pay'] as const;
+
+apiRouter.post('/payment-requests', rateLimiter(8, 60000), async (req: Request, res: Response) => {
+  if (!supabase) return res.status(503).json({ error: 'Payment requests are temporarily unavailable.' });
+  const { reservationId, billingName, billingEmail, paymentMethod } = req.body || {};
+  if (!reservationId || typeof reservationId !== 'string' ||
+      typeof billingName !== 'string' || billingName.trim().length < 2 ||
+      !isValidEmail(billingEmail) ||
+      !ALLOWED_MANUAL_PAYMENT_METHODS.includes(paymentMethod)) {
+    return res.status(400).json({ error: 'Enter your name, a valid email, and select a payment method.' });
+  }
+  const user = (req as any).user as SessionPayload | null;
+  const reservation = dataStore.reservations.get(reservationId);
+  if (!reservation || (user && reservation.userId !== user.userId)) {
+    return res.status(404).json({ error: 'Reservation not found. Please select your tickets again.' });
+  }
+  if (new Date(reservation.expiresAt).getTime() <= Date.now()) {
+    dataStore.releaseReservation(reservationId, 'Expired before payment request');
+    return res.status(409).json({ error: 'Your reservation expired. Please select tickets again.' });
+  }
+  try {
+    const { data, error } = await supabase.from('payment_requests').insert({
+      reservation_id: reservation.id,
+      user_id: reservation.userId,
+      billing_name: sanitizeText(billingName, 100),
+      billing_email: billingEmail.toLowerCase().trim(),
+      payment_method: paymentMethod,
+      amount_cents: reservation.totalCents,
+      currency: reservation.currency,
+      status: 'pending_instructions'
+    }).select('id, reservation_id, payment_method, amount_cents, currency, status, submitted_at').single();
+    if (error) {
+      if (error.code === '23505') return res.status(409).json({ error: 'A payment request already exists for this reservation.' });
+      throw error;
+    }
+    reservation.expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+    dataStore.saveToDisk();
+    dataStore.recordAuditLog(reservation.userId, 'PAYMENT_REQUEST_CREATED', 'PaymentRequest', data.id, 'Customer requested manual payment instructions; funds not yet received.');
+    dataStore.saveToDisk();
+    return res.status(201).json({
+      request: data,
+      message: 'Your payment method request is recorded. Payment instructions are not configured yet. Do not send funds until official AllTickets instructions are provided. Tickets are issued only after payment verification.'
+    });
+  } catch (error: any) {
+    console.error('Payment request creation failed:', error?.message || error);
+    return res.status(503).json({ error: 'Could not save your payment request. Please try again.' });
+  }
+});
+
+apiRouter.post('/payment-requests/:id/proof', rateLimiter(5, 60000), async (req: Request, res: Response) => {
+  if (!supabase) return res.status(503).json({ error: 'Payment submissions are temporarily unavailable.' });
+  const { billingEmail, reference } = req.body || {};
+  if (!isValidEmail(billingEmail) || typeof reference !== 'string' || reference.trim().length < 4) {
+    return res.status(400).json({ error: 'Enter the checkout email and a valid transfer reference.' });
+  }
+  const { data: request, error: lookupError } = await supabase.from('payment_requests').select('id, billing_email, status, reservation_id').eq('id', req.params.id).maybeSingle();
+  if (lookupError || !request || request.billing_email !== billingEmail.toLowerCase().trim()) {
+    return res.status(404).json({ error: 'Payment request not found.' });
+  }
+  if (request.status !== 'awaiting_payment') {
+    return res.status(409).json({ error: 'Payment instructions have not been issued for this request yet.' });
+  }
+  const { data, error } = await supabase.from('payment_requests').update({
+    status: 'payment_submitted',
+    customer_note: sanitizeText(reference, 180)
+  }).eq('id', request.id).eq('status', 'awaiting_payment')
+    .select('id, status, submitted_at').single();
+  if (error || !data) return res.status(409).json({ error: 'Could not submit the payment reference. Please retry.' });
+  return res.json({ request: data, message: 'Payment reference submitted for manual verification. Tickets are not issued until approval.' });
+});
+
+// Admin-only payment request queue. The service-role key never reaches the browser.
+apiRouter.get('/admin/payment-requests', requireRole(['admin']), async (_req: Request, res: Response) => {
+  if (!supabase) return res.status(503).json({ error: 'Payment database is unavailable.' });
+  const { data, error } = await supabase.from('payment_requests').select('*').order('submitted_at', { ascending: false }).limit(100);
+  if (error) return res.status(500).json({ error: 'Unable to load payment requests.' });
+  return res.json({ requests: data || [] });
+});
+
+apiRouter.post('/admin/payment-requests/:id/instructions', requireRole(['admin']), async (req: Request, res: Response) => {
+  if (!supabase) return res.status(503).json({ error: 'Payment database is unavailable.' });
+  const instructions = typeof req.body?.instructions === 'string' ? sanitizeText(req.body.instructions, 1000) : '';
+  if (instructions.length < 10) return res.status(400).json({ error: 'Provide complete payment instructions.' });
+  const { data, error } = await supabase.from('payment_requests').update({
+    status: 'awaiting_payment',
+    admin_note: instructions
+  }).eq('id', req.params.id).eq('status', 'pending_instructions')
+    .select('id, status, admin_note').maybeSingle();
+  if (error || !data) return res.status(409).json({ error: 'Payment request is not awaiting instructions.' });
+  return res.json({ request: data });
+});
+
+apiRouter.post('/admin/payment-requests/:id/review', requireRole(['admin']), async (req: Request, res: Response) => {
+  if (!supabase) return res.status(503).json({ error: 'Payment database is unavailable.' });
+  const decision = req.body?.decision;
+  if (!['approve', 'reject'].includes(decision)) return res.status(400).json({ error: 'Choose approve or reject.' });
+  const { data: payment, error: lookupError } = await supabase.from('payment_requests').select('*').eq('id', req.params.id).maybeSingle();
+  if (lookupError || !payment) return res.status(404).json({ error: 'Payment request not found.' });
+  if (payment.status !== 'payment_submitted') return res.status(409).json({ error: 'Only submitted payment references can be reviewed.' });
+  if (decision === 'reject') {
+    const { data, error } = await supabase.from('payment_requests').update({
+      status: 'rejected', admin_note: sanitizeText(req.body?.note || 'Payment could not be verified.', 500), reviewed_at: new Date().toISOString()
+    }).eq('id', payment.id).eq('status', 'payment_submitted').select('id, status').single();
+    if (error) return res.status(500).json({ error: 'Unable to reject payment request.' });
+    return res.json({ request: data });
+  }
+  const reservation = dataStore.reservations.get(payment.reservation_id);
+  if (!reservation || new Date(reservation.expiresAt).getTime() <= Date.now()) {
+    return res.status(409).json({ error: 'The ticket reservation has expired. Do not approve this payment until inventory is re-reserved.' });
+  }
+  const result = await dataStore.confirmOrder({
+    reservationId: payment.reservation_id,
+    billingName: payment.billing_name,
+    billingEmail: payment.billing_email
   });
+  if (!result.success || !result.order) return res.status(409).json({ error: result.error || 'Order could not be finalized.' });
+  const { data, error } = await supabase.from('payment_requests').update({
+    status: 'approved', order_id: result.order.id, reviewed_at: new Date().toISOString()
+  }).eq('id', payment.id).eq('status', 'payment_submitted').select('id, status, order_id').single();
+  if (error) {
+    console.error('Order issued but payment request status update failed:', error.message);
+    return res.status(500).json({ error: 'Order was finalized, but payment review status needs administrator reconciliation.' });
+  }
+  return res.json({ request: data, order: result.order, tickets: result.tickets });
+});
+
+// Stripe card/wallet charging remains unavailable until a valid Stripe merchant key is configured.
+apiRouter.post('/checkout/create-intent', (_req: Request, res: Response) => {
+  if (!isStripeConfigured()) return res.status(503).json({ error: 'Card and Apple Pay processing is not configured yet. Select a manual payment request method instead.' });
+  return res.status(501).json({ error: 'Card checkout setup requires merchant account verification before activation.' });
 });
 apiRouter.post('/checkout', (_req: Request, res: Response) => {
-  res.setHeader('Retry-After', '3600');
-  return res.status(503).json({
-    error: 'Checkout is temporarily paused while AllTickets completes its platform upgrade. No payment has been taken.',
-    code: 'CHECKOUT_PAUSED',
-  });
+  return res.status(409).json({ error: 'Orders are created only after verified payment approval.' });
 });
 
 // ==========================================
