@@ -136,7 +136,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ reservation, onClo
           </button>
         </div>
 
-        <form onSubmit={handleRequestPayment} className="p-6 space-y-6">
+        <div className="p-6 space-y-6">
           <section className="space-y-3">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-[#717171]">Order summary</h3>
             <div className="bg-slate-50 rounded-xl p-4 space-y-3 border border-slate-100 text-xs">
@@ -238,7 +238,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ reservation, onClo
 
           {errorMessage && <div className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2 text-xs text-red-700"><AlertCircle className="w-4 h-4 shrink-0" /><span>{errorMessage}</span></div>}
           <p className="text-[10px] leading-4 text-center text-[#717171]">Target ticket delivery is within one hour after payment verification and confirmed ticket availability. This is a target, not a guarantee.</p>
-        </form>
+        </div>
       </div>
     </div>
   );
