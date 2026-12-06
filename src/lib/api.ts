@@ -145,6 +145,41 @@ export const api = {
     const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Bitcoin submission failed'); return data;
   },
 
+  async createPaymentRequest(params: {
+    reservationId: string;
+    billingName: string;
+    billingEmail: string;
+    paymentMethod: 'cash_app' | 'paypal' | 'zelle' | 'venmo' | 'chime' | 'apple_pay';
+  }): Promise<any> {
+    const res = await fetch('/api/payment-requests', {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(params),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not request payment instructions');
+    return data;
+  },
+
+  async getPaymentRequest(id: string, billingEmail: string): Promise<any> {
+    const query = new URLSearchParams({ email: billingEmail });
+    const res = await fetch(`/api/payment-requests/${encodeURIComponent(id)}?${query.toString()}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not refresh payment request');
+    return data;
+  },
+
+  async submitPaymentProof(id: string, billingEmail: string, reference: string): Promise<any> {
+    const res = await fetch(`/api/payment-requests/${encodeURIComponent(id)}/proof`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ billingEmail, reference }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not submit payment reference');
+    return data;
+  },
+
   // Stripe Payment Intent Creation
   async createPaymentIntent(params: {
     reservationId: string;
