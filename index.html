@@ -20,7 +20,7 @@
         <h1>We’re having trouble loading the page</h1>
         <p>The website did not finish starting. Your account and ticket information have not been changed.</p>
         <button id="startup-retry" type="button">Refresh AllTickets</button>
-        <p class="hint">If this keeps happening, clear this site’s cached data in your browser settings and try again.</p>
+        <p class="hint">If this keeps happening, contact AllTickets support and include the time it occurred.</p>
       </section>
     </div>
     <div id="root"></div>
@@ -37,12 +37,18 @@
     <script>
       (() => {
         const fallback = document.getElementById('startup-recovery');
-        const showFallback = () => { if (fallback) fallback.hidden = false; };
-        window.setTimeout(() => {
-          if (!document.documentElement.hasAttribute('data-alltickets-ready')) showFallback();
-        }, 12000);
+        const showFallback = () => {
+          if (fallback && !document.documentElement.hasAttribute('data-alltickets-ready')) fallback.hidden = false;
+        };
+        window.setTimeout(showFallback, 12000);
+        // Only failed app scripts/stylesheets should trigger startup recovery.
+        // A missing image or optional font must never cover an otherwise working site.
         window.addEventListener('error', (event) => {
-          if (event.target && event.target !== window) showFallback();
+          const target = event.target;
+          if (!document.documentElement.hasAttribute('data-alltickets-ready') &&
+              (target instanceof HTMLScriptElement || target instanceof HTMLLinkElement)) {
+            showFallback();
+          }
         }, true);
         document.addEventListener('DOMContentLoaded', () => {
           document.getElementById('startup-retry')?.addEventListener('click', () => {
@@ -56,4 +62,3 @@
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-
