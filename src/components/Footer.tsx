@@ -129,6 +129,31 @@ export const Footer: React.FC<FooterProps> = ({
 
         </div>
 
+        {/* Payment Options */}
+        <section aria-labelledby="payment-options-heading" className="pt-8 border-t border-[#EAEAEA] space-y-4">
+          <div className="space-y-1">
+            <h4 id="payment-options-heading" className="text-xs font-bold uppercase tracking-wider text-[#111111]">
+              Payment Options
+            </h4>
+            <p className="max-w-3xl text-xs leading-relaxed text-[#717171]">
+              Manual transfer options may include the methods below. Payment instructions and receiving details will be provided once the method and order availability are confirmed.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2" aria-label="Payment methods">
+            {['Cash App', 'PayPal', 'Zelle', 'Venmo', 'Chime', 'Apple Pay'].map((method) => (
+              <span key={method} className="rounded-lg border border-[#EAEAEA] bg-slate-50 px-3 py-2 text-xs font-semibold text-[#111111]">
+                {method}
+              </span>
+            ))}
+          </div>
+          <div className="flex items-start gap-2 rounded-xl bg-slate-50 border border-[#EAEAEA] p-4 text-xs leading-relaxed text-[#525252]">
+            <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-[#315EFB]" />
+            <p>
+              Payment is confirmed only after funds are received and verified. Target delivery is within one hour after payment verification and confirmed ticket or VIP Approval Certificate availability. No delivery time is guaranteed before fulfillment approval.
+            </p>
+          </div>
+        </section>
+
         {/* Bottom Bar */}
         <div className="pt-8 border-t border-[#EAEAEA] flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-[#717171]">
           <p>© 2026 AllTickets Inc. All rights reserved. https://alltickets.store</p>
