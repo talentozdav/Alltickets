@@ -25,7 +25,7 @@ interface AdminPortalProps {
 export const AdminPortal: React.FC<AdminPortalProps> = ({ events, currency, onRefreshEvents }) => {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
-  const [activeTab, setActiveTab] = useState<'metrics' | 'moderation' | 'discovery' | 'bitcoin' | 'fees' | 'audit'>('metrics');
+  const [activeTab, setActiveTab] = useState<'metrics' | 'moderation' | 'discovery' | 'bitcoin' | 'manual-payments' | 'fees' | 'audit'>('metrics');
   const [feePercent, setFeePercent] = useState('5.0');
   const [feeFixed, setFeeFixed] = useState('150');
   const [feeSaveSuccess, setFeeSaveSuccess] = useState(false);
@@ -33,6 +33,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ events, currency, onRe
   const [discoveryLoading, setDiscoveryLoading] = useState(false);
   const [bitcoinPayments, setBitcoinPayments] = useState<any[]>([]);
   const [bitcoinLoading, setBitcoinLoading] = useState(false);
+  const [manualPayments, setManualPayments] = useState<any[]>([]);
+  const [manualPaymentsLoading, setManualPaymentsLoading] = useState(false);
 
   useEffect(() => {
     loadAdminData();
@@ -76,6 +78,52 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ events, currency, onRe
       await loadBitcoinPayments();
       await loadAdminData();
       alert(data.message || 'Payment review completed.');
+    } catch (error: any) { alert(error.message || 'Payment review failed'); }
+  };
+
+  const loadManualPayments = async () => {
+    setManualPaymentsLoading(true);
+    try {
+      const token = api.getSessionToken();
+      const response = await fetch('/api/admin/payment-requests', { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Unable to load payment requests');
+      setManualPayments(data.requests || []);
+    } catch (error: any) { alert(error.message || 'Unable to load payment requests'); }
+    finally { setManualPaymentsLoading(false); }
+  };
+
+  const issuePaymentInstructions = async (id: string) => {
+    const instructions = window.prompt('Enter verified receiving details and payment instructions for this customer:');
+    if (!instructions || instructions.trim().length < 10) return;
+    try {
+      const token = api.getSessionToken();
+      const response = await fetch(`/api/admin/payment-requests/${id}/instructions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ instructions }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Unable to issue payment instructions');
+      await loadManualPayments();
+    } catch (error: any) { alert(error.message || 'Unable to issue instructions'); }
+  };
+
+  const reviewManualPayment = async (id: string, decision: 'approve' | 'reject') => {
+    const note = decision === 'reject' ? (window.prompt('Why could the transfer not be verified?') || 'Payment could not be verified.') : undefined;
+    if (decision === 'approve' && !window.confirm('Confirm that the funds have actually arrived and cleared in the receiving account? This will issue the tickets.')) return;
+    try {
+      const token = api.getSessionToken();
+      const response = await fetch(`/api/admin/payment-requests/${id}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ decision, note }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Payment review failed');
+      await loadManualPayments();
+      await loadAdminData();
+      alert(decision === 'approve' ? 'Verified payment approved and tickets issued.' : 'Payment request rejected.');
     } catch (error: any) { alert(error.message || 'Payment review failed'); }
   };
 
@@ -193,6 +241,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ events, currency, onRe
           Bitcoin Payments
         </button>
         <button
+          onClick={() => { setActiveTab('manual-payments'); loadManualPayments(); }}
+          className={`flex-1 py-1.5 px-3 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+            activeTab === 'manual-payments' ? 'bg-white text-[#111111] shadow-xs' : 'text-[#717171] hover:text-[#111111]'
+          }`}
+        >
+          Manual Payments
+        </button>
+        <button
           onClick={() => setActiveTab('fees')}
           className={`flex-1 py-1.5 px-3 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
             activeTab === 'fees' ? 'bg-white text-[#111111] shadow-xs' : 'text-[#717171] hover:text-[#111111]'
@@ -229,6 +285,38 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ events, currency, onRe
                 {payment.status === 'rejected' && <p className="text-xs text-red-700">Reason: {payment.rejection_reason || 'Not provided'}</p>}
               </div>
             ))}</div>
+          )}
+        </div>
+      )}
+
+      {activeTab === 'manual-payments' && (
+        <div className="bg-white border border-[#EAEAEA] rounded-xl overflow-hidden">
+          <div className="p-5 border-b border-[#EAEAEA] flex items-center justify-between">
+            <div><h3 className="text-sm font-bold">Manual payment requests</h3><p className="text-xs text-[#717171] mt-1">Issue verified receiving instructions, then verify cleared funds before approving and issuing tickets.</p></div>
+            <button onClick={loadManualPayments} className="text-xs font-semibold text-[#315EFB]">Refresh</button>
+          </div>
+          {manualPaymentsLoading ? <p className="p-6 text-sm text-[#717171]">Loading payment requests…</p> : manualPayments.length === 0 ? <p className="p-6 text-sm text-[#717171]">No manual payment requests yet.</p> : (
+            <div className="divide-y divide-[#EAEAEA]">
+              {manualPayments.map(payment => (
+                <div key={payment.id} className="p-5 space-y-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div><h4 className="text-sm font-bold">{payment.billing_name} · {payment.billing_email}</h4><p className="text-xs text-[#717171]">{payment.payment_method.replaceAll('_', ' ')} · {payment.currency} {(payment.amount_cents / 100).toFixed(2)}</p></div>
+                    <span className="text-[11px] font-semibold rounded-full px-2.5 py-1 bg-amber-50 text-amber-700">{payment.status.replaceAll('_', ' ')}</span>
+                  </div>
+                  <p className="text-[11px] font-mono break-all text-slate-500">Request: {payment.id} · Reservation: {payment.reservation_id}</p>
+                  {payment.customer_note && <p className="text-xs"><strong>Customer reference:</strong> {payment.customer_note}</p>}
+                  {payment.admin_note && <p className="text-xs whitespace-pre-wrap rounded-lg bg-slate-50 p-3">{payment.admin_note}</p>}
+                  <div className="flex flex-wrap gap-2">
+                    {payment.status === 'pending_instructions' && <button onClick={() => issuePaymentInstructions(payment.id)} className="px-3 py-2 text-xs font-semibold bg-[#315EFB] text-white rounded-lg">Provide payment details</button>}
+                    {payment.status === 'payment_submitted' && <>
+                      <button onClick={() => reviewManualPayment(payment.id, 'approve')} className="px-3 py-2 text-xs font-semibold bg-emerald-600 text-white rounded-lg">Verify funds & issue tickets</button>
+                      <button onClick={() => reviewManualPayment(payment.id, 'reject')} className="px-3 py-2 text-xs font-semibold bg-red-50 text-red-700 rounded-lg">Reject reference</button>
+                    </>}
+                    {payment.status === 'approved' && <span className="text-xs text-emerald-700">Approved · Order {payment.order_id}</span>}
+                  </div>
+                </div>
+              ))}
+            </div>
           )}
         </div>
       )}
