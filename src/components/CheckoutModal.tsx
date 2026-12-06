@@ -163,7 +163,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ reservation, onClo
           </section>
 
           {!paymentRequest ? (
-            <>
+            <form onSubmit={handleRequestPayment} className="space-y-6">
               <section className="space-y-3">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-[#717171]">Ticket holder details</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -205,7 +205,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ reservation, onClo
               <button type="submit" disabled={isSubmitting || secondsRemaining <= 0} className="w-full py-3 px-4 bg-[#315EFB] hover:bg-[#254bd6] text-white text-sm font-semibold rounded-xl transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
                 {isSubmitting ? 'Submitting request…' : 'Request payment instructions'}
               </button>
-            </>
+            </form>
           ) : (
             <section className="space-y-4">
               <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 space-y-2">
