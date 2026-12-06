@@ -76,6 +76,7 @@ export default function App() {
 
   // Modals
   const [showCheckoutModal, setShowCheckoutModal] = useState(false);
+  const [hasPendingPaymentRequest, setHasPendingPaymentRequest] = useState(false);
   const [showAdminClaimModal, setShowAdminClaimModal] = useState(false);
   const [inspectingTicket, setInspectingTicket] = useState<DigitalTicket | null>(null);
   const [transferringTicket, setTransferringTicket] = useState<DigitalTicket | null>(null);
@@ -174,12 +175,38 @@ export default function App() {
     });
   };
 
-  // Start Reservation Hold & Open Checkout Modal
+  // Create a real inventory hold before opening checkout.
   const handleStartCheckout = async () => {
-    setPurchaseError('Ticket sales are temporarily paused while we complete a platform upgrade. You can still explore events; no payment will be taken.');
+    if (!selectedEvent) return;
+    const items = selectedEvent.isSeated
+      ? selectedSeats.map(seat => ({
+          ticketTypeId: selectedEvent.ticketTypes[0]?.id,
+          seatId: seat.id,
+          quantity: 1,
+        })).filter(item => Boolean(item.ticketTypeId))
+      : Object.entries(selectedTicketTypeQuantities)
+          .filter(([, quantity]) => quantity > 0)
+          .map(([ticketTypeId, quantity]) => ({ ticketTypeId, quantity }));
+    if (items.length === 0) {
+      setPurchaseError(selectedEvent.isSeated ? 'Select at least one available seat.' : 'Select at least one ticket.');
+      return;
+    }
+    setIsReserving(true);
+    setPurchaseError(null);
+    try {
+      const reservation = await api.createReservation({ eventId: selectedEvent.id, items });
+      setHasPendingPaymentRequest(false);
+      setActiveReservation(reservation);
+      setShowCheckoutModal(true);
+    } catch (error: any) {
+      setPurchaseError(error.message || 'Unable to reserve tickets. Please try again.');
+    } finally {
+      setIsReserving(false);
+    }
   };
 
   const handleOrderSuccess = (order: Order, newTickets: DigitalTicket[]) => {
+    setHasPendingPaymentRequest(false);
     setShowCheckoutModal(false);
     setActiveReservation(null);
     setTickets(prev => [...newTickets, ...prev]);
@@ -1040,12 +1067,13 @@ export default function App() {
       {showCheckoutModal && activeReservation && (
         <CheckoutModal
           reservation={activeReservation}
+          onPendingPayment={() => setHasPendingPaymentRequest(true)}
           onClose={() => {
             setShowCheckoutModal(false);
-            if (activeReservation) {
+            if (activeReservation && !hasPendingPaymentRequest) {
               api.releaseReservation(activeReservation.id).catch(console.error);
-              setActiveReservation(null);
             }
+            setActiveReservation(null);
           }}
           onSuccess={handleOrderSuccess}
         />
