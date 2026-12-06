@@ -11,7 +11,24 @@ export class AppErrorBoundary extends React.Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
+    const stack = [error.stack || '', info.componentStack || ''].join('\n').slice(0, 1800);
     console.error('AllTickets application render failure:', error, info.componentStack);
+
+    // A React fallback has now committed, so the static startup fallback can
+    // be dismissed while the useful in-app recovery screen remains visible.
+    document.documentElement.setAttribute('data-alltickets-ready', 'true');
+    document.getElementById('startup-recovery')?.setAttribute('hidden', '');
+
+    fetch('/api/client-errors', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        kind: 'react-render',
+        message: String(error.message || 'React render failed').slice(0, 500),
+        stack,
+      }),
+      keepalive: true,
+    }).catch(() => undefined);
   }
 
   render() {
