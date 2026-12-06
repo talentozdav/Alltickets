@@ -16,6 +16,19 @@ app.use((_req, res, next) => {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   next();
 });
+
+// SPA document responses must not be cached on extensionless routes either.
+// This prevents a browser from reusing stale HTML that points to old bundles.
+app.use((req, res, next) => {
+  if (isProd && req.method === 'GET' && !req.path.startsWith('/api/') &&
+      (req.path === '/' || path.extname(req.path) === '')) {
+    res.setHeader('Cache-Control', 'no-store, max-age=0, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+  }
+  next();
+});
+
 app.use(express.json({
   verify: (req: any, _res, buf) => { req.rawBody = buf; },
 }));
