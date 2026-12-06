@@ -424,6 +424,19 @@ apiRouter.post('/payment-requests', rateLimiter(8, 60000), async (req: Request, 
   }
 });
 
+apiRouter.get('/payment-requests/:id', rateLimiter(30, 60000), async (req: Request, res: Response) => {
+  if (!supabase) return res.status(503).json({ error: 'Payment requests are temporarily unavailable.' });
+  const email = String(req.query.email || '').toLowerCase().trim();
+  if (!isValidEmail(email)) return res.status(400).json({ error: 'A valid checkout email is required.' });
+  const { data: payment, error } = await supabase.from('payment_requests')
+    .select('id, reservation_id, payment_method, amount_cents, currency, status, admin_note, customer_note, order_id, submitted_at, reviewed_at')
+    .eq('id', req.params.id).eq('billing_email', email).maybeSingle();
+  if (error || !payment) return res.status(404).json({ error: 'Payment request not found.' });
+  const order = payment.order_id ? dataStore.orders.get(payment.order_id) || null : null;
+  const tickets = order ? Array.from(dataStore.tickets.values()).filter(ticket => ticket.orderId === order.id) : [];
+  return res.json({ request: payment, order, tickets });
+});
+
 apiRouter.post('/payment-requests/:id/proof', rateLimiter(5, 60000), async (req: Request, res: Response) => {
   if (!supabase) return res.status(503).json({ error: 'Payment submissions are temporarily unavailable.' });
   const { billingEmail, reference } = req.body || {};
