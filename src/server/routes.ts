@@ -37,16 +37,7 @@ export const apiRouter = Router();
 
 // Apply session authentication to all API requests
 apiRouter.use(authenticateRequest);
-apiRouter.use(async (_req: Request, res: Response, next) => {
-  try {
-    await dataStore.ready;
-    next();
-  } catch (error) {
-    console.error('Marketplace data initialization failed:', error);
-    res.status(503).json({ error: 'Marketplace data is temporarily unavailable. Please retry shortly.' });
-  }
-});
-
+// Keep client diagnostics available even if marketplace data initialization fails.
 // Browser-side diagnostics: store only bounded error text; never accept or log cookies,
 // authorization headers, request bodies, or full page URLs.
 apiRouter.post('/client-errors', rateLimiter(20, 60000), (req: Request, res: Response) => {
@@ -56,6 +47,16 @@ apiRouter.post('/client-errors', rateLimiter(20, 60000), (req: Request, res: Res
   const stack = sanitizeText(typeof body.stack === 'string' ? body.stack : '', 1800);
   console.error('[AllTickets client error]', { kind, message, stack, receivedAt: new Date().toISOString() });
   return res.status(202).json({ received: true });
+});
+
+apiRouter.use(async (_req: Request, res: Response, next) => {
+  try {
+    await dataStore.ready;
+    next();
+  } catch (error) {
+    console.error('Marketplace data initialization failed:', error);
+    res.status(503).json({ error: 'Marketplace data is temporarily unavailable. Please retry shortly.' });
+  }
 });
 
 // ==========================================
