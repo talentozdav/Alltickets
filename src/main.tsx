@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client';
+import { useEffect } from 'react';
 import App from './App.tsx';
 import './index.css';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
@@ -35,6 +36,16 @@ window.addEventListener('unhandledrejection', (event) => {
   });
 });
 
+// Readiness is set only after React has committed the first UI, not merely
+// after createRoot().render() has been scheduled.
+function StartupReady() {
+  useEffect(() => {
+    document.documentElement.setAttribute('data-alltickets-ready', 'true');
+    document.getElementById('startup-recovery')?.setAttribute('hidden', '');
+  }, []);
+  return null;
+}
+
 const rootElement = document.getElementById('root');
 if (!rootElement) {
   reportClientError({ kind: 'startup', message: 'AllTickets root element is missing.' });
@@ -43,9 +54,9 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <AppErrorBoundary>
-    <App />
+    <>
+      <App />
+      <StartupReady />
+    </>
   </AppErrorBoundary>
 );
-
-document.documentElement.setAttribute('data-alltickets-ready', 'true');
-document.getElementById('startup-recovery')?.setAttribute('hidden', '');
