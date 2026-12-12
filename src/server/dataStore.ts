@@ -18,9 +18,19 @@ import {
   PromoCode,
   Seat,
   SeatMap,
+  PaymentMethodId,
+  PaymentMethodConfig,
+  PaymentRequestRecord,
+  BitcoinSubmissionRecord,
+  VipExperienceItem,
+  VipRequestRecord,
+  RefundRecord,
 } from '../types';
 import { sendOrderConfirmationEmail, sendTransferNotificationEmail } from './emailService.js';
 import { supabase } from './db.js';
+import { buildSeedVipExperiences } from './vipSeed.js';
+
+export const ALLTICKETS_BTC_ADDRESS = '1PVuR8mbkTpJXuGoVZGnZJNxdWKh1j7Anm';
 
 // Asynchronous Mutex for race-condition-free atomic ticket locking
 export class AsyncMutex {
@@ -40,8 +50,23 @@ export class AsyncMutex {
   }
 }
 
-// Production ticket QR signatures require a deployment-managed secret.
-const TICKET_SIGNING_SECRET = process.env.TICKET_SIGNING_SECRET || (process.env.NODE_ENV === 'production' ? '' : 'local-development-only-ticket-secret');
+function resolveTicketSigningSecret(): string {
+  if (process.env.TICKET_SIGNING_SECRET) return process.env.TICKET_SIGNING_SECRET;
+  if (process.env.NODE_ENV === 'production') {
+    const seed = process.env.ADMIN_PASSCODE || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SESSION_SECRET;
+    if (seed) {
+      return crypto.createHash('sha256').update(`alltickets-ticket:${seed}`).digest('hex');
+    }
+    return crypto.randomBytes(32).toString('hex');
+  }
+  return 'local-development-only-ticket-secret';
+}
+
+const TICKET_SIGNING_SECRET = resolveTicketSigningSecret();
+
+export function isTicketSigningSecretConfigured(): boolean {
+  return Boolean(process.env.TICKET_SIGNING_SECRET);
+}
 
 export class MarketplaceDataStore {
   public profiles: Map<string, Profile> = new Map();
@@ -55,6 +80,13 @@ export class MarketplaceDataStore {
   public auditLogs: AuditLogEntry[] = [];
   public promoCodes: Map<string, PromoCode> = new Map();
   public userCredentials: Map<string, string> = new Map(); // email -> passwordHash
+  public paymentMethodConfigs: Map<PaymentMethodId, PaymentMethodConfig> = new Map();
+  public paymentRequests: Map<string, PaymentRequestRecord> = new Map();
+  public bitcoinSubmissions: Map<string, BitcoinSubmissionRecord> = new Map();
+  public vipExperiences: Map<string, VipExperienceItem> = new Map();
+  public vipRequests: Map<string, VipRequestRecord> = new Map();
+  public refunds: Map<string, RefundRecord> = new Map();
+  public usedResetNonces: Set<string> = new Set();
   public platformFeePercentage = 5.0; // 5%
   public platformFixedFeeCents = 150; // $1.50
 
@@ -99,6 +131,13 @@ export class MarketplaceDataStore {
       auditLogs: this.auditLogs,
       promoCodes: Array.from(this.promoCodes.entries()),
       userCredentials: Array.from(this.userCredentials.entries()),
+      paymentMethodConfigs: Array.from(this.paymentMethodConfigs.entries()),
+      paymentRequests: Array.from(this.paymentRequests.entries()),
+      bitcoinSubmissions: Array.from(this.bitcoinSubmissions.entries()),
+      vipExperiences: Array.from(this.vipExperiences.entries()),
+      vipRequests: Array.from(this.vipRequests.entries()),
+      refunds: Array.from(this.refunds.entries()),
+      usedResetNonces: Array.from(this.usedResetNonces.values()),
       platformFeePercentage: this.platformFeePercentage,
       platformFixedFeeCents: this.platformFixedFeeCents,
     };
@@ -116,8 +155,16 @@ export class MarketplaceDataStore {
     this.auditLogs = state.auditLogs || [];
     this.promoCodes = new Map(state.promoCodes || []);
     this.userCredentials = new Map(state.userCredentials || []);
+    this.paymentMethodConfigs = new Map(state.paymentMethodConfigs || []);
+    this.paymentRequests = new Map(state.paymentRequests || []);
+    this.bitcoinSubmissions = new Map(state.bitcoinSubmissions || []);
+    this.vipExperiences = new Map(state.vipExperiences || []);
+    this.vipRequests = new Map(state.vipRequests || []);
+    this.refunds = new Map(state.refunds || []);
+    this.usedResetNonces = new Set(state.usedResetNonces || []);
     if (typeof state.platformFeePercentage === 'number') this.platformFeePercentage = state.platformFeePercentage;
     if (typeof state.platformFixedFeeCents === 'number') this.platformFixedFeeCents = state.platformFixedFeeCents;
+    this.ensureRequiredDefaults();
   }
 
   private async initializeSupabasePersistence(): Promise<void> {
@@ -224,6 +271,13 @@ export class MarketplaceDataStore {
         name: 'Comedy & Stand-up',
         description: 'World-renowned comedians, stand-up tours, and improv showcases.',
         iconName: 'Smile',
+      },
+      {
+        id: 'cat-7',
+        slug: 'sports',
+        name: 'Sports & Live Entertainment',
+        description: 'Championship fixtures, tennis finals, and international arena sports.',
+        iconName: 'Trophy',
       },
     ];
     categories.forEach(c => this.categories.set(c.id, c));
@@ -700,8 +754,123 @@ export class MarketplaceDataStore {
           },
         ],
       },
+      {
+        id: 'evt-6',
+        organizerId: 'org-1',
+        organizerName: 'Vanguard Live Global',
+        categoryId: 'cat-6',
+        categorySlug: 'comedy',
+        categoryName: 'Comedy & Stand-up',
+        venueId: 'ven-1',
+        venue: venues[0],
+        title: 'Midnight Comedy Gala: New York Stand-Up Special',
+        slug: 'midnight-comedy-gala-nyc',
+        shortDescription: 'Headlining international stand-up ensemble recorded live in New York.',
+        description: 'An unscripted evening of flagship stand-up comedy featuring four acclaimed headliners on an intimate in-the-round stage. Mobile barcode tickets required.',
+        performer: 'Hosted by Hannah Vance · Special Guest Lineup',
+        imageUrl: '/src/assets/images/hero_stadium_concert_1796004031787.jpg',
+        status: 'published',
+        startTime: '2027-02-06T21:00:00Z',
+        endTime: '2027-02-06T23:30:00Z',
+        doorsOpenTime: '2027-02-06T19:45:00Z',
+        ageRestriction: '18+ Only',
+        currency: 'USD',
+        isSeated: false,
+        featured: false,
+        policies: 'No flash photography or audio recording during taping.',
+        startingPriceCents: 6500,
+        tags: ['Comedy', 'New York'],
+        ticketTypes: [
+          {
+            id: 'tkt-type-601',
+            eventId: 'evt-6',
+            name: 'Standard Orchestra Seat',
+            description: 'Reserved main-floor comedy seating.',
+            priceCents: 6500,
+            feeCents: 475,
+            totalInventory: 600,
+            reservedInventory: 0,
+            soldInventory: 120,
+            maxPerOrder: 6,
+          },
+          {
+            id: 'tkt-type-602',
+            eventId: 'evt-6',
+            name: 'Front Row Lounge Table',
+            description: 'Stage-side table seating with priority check-in.',
+            priceCents: 13500,
+            feeCents: 825,
+            totalInventory: 80,
+            reservedInventory: 0,
+            soldInventory: 32,
+            maxPerOrder: 4,
+          },
+        ],
+      },
+      {
+        id: 'evt-7',
+        organizerId: 'org-1',
+        organizerName: 'Vanguard Live Global',
+        categoryId: 'cat-7',
+        categorySlug: 'sports',
+        categoryName: 'Sports & Live Entertainment',
+        venueId: 'ven-2',
+        venue: {
+          ...venues[1],
+          id: 'ven-london-arena',
+          name: 'London Grand Indoor Arena',
+          slug: 'london-grand-indoor-arena',
+          address: 'Peninsula Square, Greenwich',
+          capacity: 18500,
+        },
+        title: 'European Championship Tennis Invitational Finals',
+        slug: 'european-championship-tennis-finals-london',
+        shortDescription: 'Top-seeded singles and doubles championship exhibition in London.',
+        description: 'Watch top-ranked international contenders compete under tournament floodlights in London. Includes courtside hospitality tiers and official digital passes.',
+        performer: 'ATP & WTA Invitational Exhibition',
+        imageUrl: '/src/assets/images/festival_live_stage_1796004033090.jpg',
+        status: 'published',
+        startTime: '2027-03-12T18:30:00Z',
+        endTime: '2027-03-12T22:30:00Z',
+        doorsOpenTime: '2027-03-12T17:00:00Z',
+        ageRestriction: 'All Ages',
+        currency: 'GBP',
+        isSeated: false,
+        featured: false,
+        policies: 'Silence phones during play. Re-entry allowed between sets.',
+        startingPriceCents: 8500,
+        tags: ['Sports', 'Finals', 'London'],
+        ticketTypes: [
+          {
+            id: 'tkt-type-701',
+            eventId: 'evt-7',
+            name: 'Upper Tier Baseline View',
+            description: 'Elevated panoramic court sightlines.',
+            priceCents: 8500,
+            feeCents: 575,
+            totalInventory: 1200,
+            reservedInventory: 0,
+            soldInventory: 410,
+            maxPerOrder: 6,
+          },
+          {
+            id: 'tkt-type-702',
+            eventId: 'evt-7',
+            name: 'Courtside Club Hospitality',
+            description: 'Lower bowl courtside seating with lounge access.',
+            priceCents: 24000,
+            feeCents: 1350,
+            totalInventory: 160,
+            reservedInventory: 0,
+            soldInventory: 64,
+            maxPerOrder: 4,
+          },
+        ],
+      },
     ];
     events.forEach(e => this.events.set(e.id, e));
+
+    this.ensureRequiredDefaults();
 
     // 6. Demo Customer Profile & Initial Tickets
     const demoProfile: Profile = {
@@ -1013,6 +1182,31 @@ export class MarketplaceDataStore {
     this.recordAuditLog(res.userId, 'RESERVATION_RELEASED', 'Reservation', reservationId, reason);
   }
 
+  public applyPromoToReservation(reservationId: string, code: string): { success: boolean; reservation?: ReservationHold; error?: string } {
+    this.cleanExpiredReservations();
+    const reservation = this.reservations.get(reservationId);
+    if (!reservation) {
+      return { success: false, error: 'Reservation expired or not found.' };
+    }
+    const cleanCode = code.toUpperCase().trim();
+    const promo = this.promoCodes.get(cleanCode);
+    if (!promo || !promo.active || new Date(promo.validUntil).getTime() <= Date.now()) {
+      return { success: false, error: 'Invalid or expired promotional code.' };
+    }
+    if (promo.minSubtotalCents && reservation.subtotalCents < promo.minSubtotalCents) {
+      return {
+        success: false,
+        error: `Promo code ${promo.code} requires a ticket subtotal of at least ${(promo.minSubtotalCents / 100).toFixed(2)} ${reservation.currency}.`,
+      };
+    }
+    const discountCents = Math.round((reservation.subtotalCents * promo.discountPercentage) / 100);
+    reservation.promoCode = promo.code;
+    reservation.discountCents = discountCents;
+    reservation.totalCents = Math.max(0, reservation.subtotalCents + reservation.serviceFeeCents - discountCents);
+    this.saveToDisk();
+    return { success: true, reservation };
+  }
+
   // --- ORDER CONFIRMATION & DIGITAL TICKET GENERATION ---
   public async confirmOrder(params: {
     reservationId: string;
@@ -1037,8 +1231,9 @@ export class MarketplaceDataStore {
 
       // Apply promo code discount if valid
       let discountCents = 0;
-      if (params.promoCode) {
-        const promo = this.promoCodes.get(params.promoCode.toUpperCase().trim());
+      const effectivePromo = params.promoCode || reservation.promoCode;
+      if (effectivePromo) {
+        const promo = this.promoCodes.get(effectivePromo.toUpperCase().trim());
         if (promo && promo.active && new Date(promo.validUntil).getTime() > Date.now()) {
           if (!promo.minSubtotalCents || reservation.subtotalCents >= promo.minSubtotalCents) {
             discountCents = Math.round((reservation.subtotalCents * promo.discountPercentage) / 100);
@@ -1361,6 +1556,20 @@ export class MarketplaceDataStore {
         }
       }
 
+      const refundRecord: RefundRecord = {
+        id: `ref-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        ticketId: ticket.id,
+        orderId: ticket.orderId,
+        userId: params.userId,
+        amountCents: ticket.priceCents,
+        currency: ticket.currency,
+        reason: params.reason,
+        status: 'completed',
+        processedBy: params.userId,
+        createdAt: new Date().toISOString(),
+      };
+      this.refunds.set(refundRecord.id, refundRecord);
+
       this.recordAuditLog(
         params.userId,
         'TICKET_REFUNDED',
@@ -1376,12 +1585,147 @@ export class MarketplaceDataStore {
     }
   }
 
+  public ensureRequiredDefaults() {
+    if (!this.categories.has('cat-7')) {
+      this.categories.set('cat-7', {
+        id: 'cat-7',
+        slug: 'sports',
+        name: 'Sports & Live Entertainment',
+        description: 'Championship fixtures, tennis finals, and international arena sports.',
+        iconName: 'Trophy',
+      });
+    }
+
+    if (this.vipExperiences.size === 0) {
+      for (const vip of buildSeedVipExperiences()) {
+        this.vipExperiences.set(vip.id, vip);
+      }
+    }
+
+    const now = new Date().toISOString();
+    const defaultPaymentMethods: PaymentMethodConfig[] = [
+      {
+        method: 'bitcoin',
+        label: 'Bitcoin (BTC)',
+        group: 'Crypto',
+        enabled: true,
+        configured: true,
+        handle: ALLTICKETS_BTC_ADDRESS,
+        instructions: `Send the exact quoted BTC amount to ${ALLTICKETS_BTC_ADDRESS} and submit your 64-character transaction hash for blockchain verification and admin approval.`,
+        updatedAt: now,
+      },
+      {
+        method: 'paypal',
+        label: 'PayPal',
+        group: 'Wallet',
+        enabled: true,
+        configured: false,
+        handle: '',
+        instructions: '',
+        updatedAt: now,
+      },
+      {
+        method: 'cash_app',
+        label: 'Cash App',
+        group: 'Transfer',
+        enabled: true,
+        configured: false,
+        handle: '',
+        instructions: '',
+        updatedAt: now,
+      },
+      {
+        method: 'zelle',
+        label: 'Zelle',
+        group: 'Transfer',
+        enabled: true,
+        configured: false,
+        handle: '',
+        instructions: '',
+        updatedAt: now,
+      },
+      {
+        method: 'venmo',
+        label: 'Venmo',
+        group: 'Transfer',
+        enabled: true,
+        configured: false,
+        handle: '',
+        instructions: '',
+        updatedAt: now,
+      },
+      {
+        method: 'chime',
+        label: 'Chime',
+        group: 'Transfer',
+        enabled: true,
+        configured: false,
+        handle: '',
+        instructions: '',
+        updatedAt: now,
+      },
+      {
+        method: 'apple_pay',
+        label: 'Apple Pay',
+        group: 'Wallet',
+        enabled: false,
+        configured: false,
+        handle: '',
+        instructions: 'Apple Pay requires verified Stripe Apple Pay merchant domain integration before activation.',
+        updatedAt: now,
+      },
+    ];
+
+    for (const cfg of defaultPaymentMethods) {
+      if (!this.paymentMethodConfigs.has(cfg.method)) {
+        this.paymentMethodConfigs.set(cfg.method, cfg);
+      }
+    }
+  }
+
+  public updatePaymentMethodConfig(
+    method: PaymentMethodId,
+    updates: Partial<Pick<PaymentMethodConfig, 'enabled' | 'configured' | 'handle' | 'instructions'>>,
+    adminUserId: string
+  ): PaymentMethodConfig | null {
+    const existing = this.paymentMethodConfigs.get(method);
+    if (!existing) return null;
+    if (method === 'bitcoin') {
+      // Protect canonical receiving wallet address from accidental overwrite unless instructions change
+      existing.instructions = updates.instructions !== undefined ? updates.instructions : existing.instructions;
+      existing.enabled = updates.enabled !== undefined ? updates.enabled : existing.enabled;
+    } else {
+      if (updates.enabled !== undefined) existing.enabled = updates.enabled;
+      if (updates.handle !== undefined) existing.handle = updates.handle;
+      if (updates.instructions !== undefined) existing.instructions = updates.instructions;
+      if (updates.configured !== undefined) {
+        existing.configured = updates.configured;
+      } else {
+        existing.configured = Boolean(existing.instructions && existing.instructions.trim().length >= 8);
+      }
+    }
+    existing.updatedAt = new Date().toISOString();
+    existing.updatedBy = adminUserId;
+    this.recordAuditLog(adminUserId, 'PAYMENT_METHOD_CONFIG_UPDATED', 'PaymentMethodConfig', method, `Updated ${method} config (enabled=${existing.enabled}, configured=${existing.configured})`);
+    this.saveToDisk();
+    return existing;
+  }
+
   // --- USER AUTHENTICATION & GDPR COMPLIANCE ---
   public registerUser(profile: Profile, passwordHash: string): Profile {
     this.profiles.set(profile.id, profile);
     this.userCredentials.set(profile.email.toLowerCase().trim(), passwordHash);
     this.saveToDisk();
     return profile;
+  }
+
+  public updateUserPasswordHash(email: string, passwordHash: string): boolean {
+    const norm = email.toLowerCase().trim();
+    const user = this.getUserByEmail(norm);
+    if (!user) return false;
+    this.userCredentials.set(norm, passwordHash);
+    this.saveToDisk();
+    return true;
   }
 
   public getUserByEmail(email: string): Profile | undefined {
@@ -1415,12 +1759,14 @@ export class MarketplaceDataStore {
     const profile = this.profiles.get(userId);
     const userOrders = Array.from(this.orders.values()).filter(o => o.userId === userId);
     const userTickets = Array.from(this.tickets.values()).filter(t => t.userId === userId);
+    const userVipRequests = Array.from(this.vipRequests.values()).filter(v => v.userId === userId);
 
     return {
       exportedAt: new Date().toISOString(),
       profile,
       orders: userOrders,
       tickets: userTickets,
+      vipRequests: userVipRequests,
     };
   }
 
@@ -1492,7 +1838,7 @@ export class MarketplaceDataStore {
       activeEventsCount,
       pendingEventApprovals,
       pendingOrganizerApprovals,
-      registeredCustomersCount: 14820,
+      registeredCustomersCount: this.profiles.size,
       registeredOrganizersCount: this.organizers.size,
       currency: 'USD',
     };

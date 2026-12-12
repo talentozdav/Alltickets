@@ -1,8 +1,45 @@
-import { DigitalTicket, Order } from '../types';
+import { DigitalTicket, Order, VipRequestRecord } from '../types';
 import { formatPrice, formatDateTime } from '../lib/formatters.js';
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 const FROM_EMAIL = 'AllTickets <tickets@alltickets.store>';
+
+export function isEmailServiceConfigured(): boolean {
+  return Boolean(RESEND_API_KEY);
+}
+
+async function dispatchEmail(params: {
+  to: string;
+  subject: string;
+  html: string;
+}): Promise<{ success: boolean; providerId?: string; simulated: boolean }> {
+  if (RESEND_API_KEY) {
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${RESEND_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: FROM_EMAIL,
+          to: [params.to],
+          subject: params.subject,
+          html: params.html,
+        }),
+      });
+      const data: any = await res.json();
+      if (res.ok) {
+        return { success: true, providerId: data.id, simulated: false };
+      }
+      console.error('[EmailService] Resend rejected send:', data);
+    } catch (err) {
+      console.error('[EmailService] Failed to send Resend email:', err);
+    }
+  }
+  console.log(`[EmailService] Unconfigured fallback (not delivered externally) -> ${params.to} | ${params.subject}`);
+  return { success: false, simulated: true };
+}
 
 export async function sendOrderConfirmationEmail(params: {
   order: Order;
@@ -23,7 +60,7 @@ export async function sendOrderConfirmationEmail(params: {
       </div>
 
       <p style="font-size: 15px;">Dear ${toName},</p>
-      <p style="font-size: 14px; color: #4B5563;">Your order has been verified and confirmed. Below are your event access passes:</p>
+      <p style="font-size: 14px; color: #4B5563;">Your payment has been verified and confirmed. Below are your event access passes:</p>
 
       <div style="background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 12px; padding: 18px; margin: 20px 0;">
         <h2 style="font-size: 18px; margin: 0 0 8px 0; font-weight: 700;">${order.eventTitle}</h2>
@@ -54,33 +91,11 @@ export async function sendOrderConfirmationEmail(params: {
     </html>
   `;
 
-  if (RESEND_API_KEY) {
-    try {
-      const res = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${RESEND_API_KEY}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: FROM_EMAIL,
-          to: [toEmail],
-          subject: `Tickets Confirmed: ${order.eventTitle} (#${order.orderNumber})`,
-          html,
-        }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        return { success: true, providerId: data.id, simulated: false };
-      }
-    } catch (err) {
-      console.error('Failed to send Resend email:', err);
-    }
-  }
-
-  // Graceful simulation logged to console/audit
-  console.log(`[EmailService] Order confirmation dispatched to ${toEmail} for order #${order.orderNumber}`);
-  return { success: true, simulated: true };
+  return dispatchEmail({
+    to: toEmail,
+    subject: `Tickets Confirmed: ${order.eventTitle} (#${order.orderNumber})`,
+    html,
+  });
 }
 
 export async function sendTransferNotificationEmail(params: {
@@ -88,26 +103,62 @@ export async function sendTransferNotificationEmail(params: {
   fromName: string;
   toEmail: string;
   toName: string;
-}): Promise<{ success: boolean; simulated: boolean }> {
-  if (RESEND_API_KEY) {
-    try {
-      await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${RESEND_API_KEY}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: FROM_EMAIL,
-          to: [params.toEmail],
-          subject: `Ticket Transfer: ${params.ticket.eventTitle} from ${params.fromName}`,
-          html: `<p>Hello ${params.toName},</p><p>${params.fromName} has transferred digital ticket #${params.ticket.ticketNumber} to you for ${params.ticket.eventTitle}.</p>`,
-        }),
-      });
-      return { success: true, simulated: false };
-    } catch (err) {
-      console.error('Transfer email error:', err);
-    }
-  }
-  return { success: true, simulated: true };
+}) {
+  return dispatchEmail({
+    to: params.toEmail,
+    subject: `Ticket Transfer: ${params.ticket.eventTitle} from ${params.fromName}`,
+    html: `<p>Hello ${params.toName},</p><p>${params.fromName} has transferred digital ticket #${params.ticket.ticketNumber} to you for ${params.ticket.eventTitle}.</p>`,
+  });
+}
+
+export async function sendPaymentInstructionsEmail(params: {
+  toEmail: string;
+  toName: string;
+  requestId: string;
+  methodLabel: string;
+  instructions: string;
+  amountFormatted: string;
+}) {
+  return dispatchEmail({
+    to: params.toEmail,
+    subject: `AllTickets Payment Instructions (${params.methodLabel}) · Ref ${params.requestId}`,
+    html: `<p>Hello ${params.toName},</p><p>Official payment instructions for your order (${params.amountFormatted}) via <strong>${params.methodLabel}</strong>:</p><pre style="background:#f8fafc;padding:12px;border-radius:8px;">${params.instructions}</pre><p>Target ticket delivery is within one hour after payment verification and confirmed ticket availability. This is a target, not a guarantee.</p>`,
+  });
+}
+
+export async function sendPaymentStatusEmail(params: {
+  toEmail: string;
+  toName: string;
+  subject: string;
+  body: string;
+}) {
+  return dispatchEmail({
+    to: params.toEmail,
+    subject: params.subject,
+    html: `<p>Hello ${params.toName},</p><p>${params.body}</p>`,
+  });
+}
+
+export async function sendVipRequestUpdateEmail(params: {
+  vipRequest: VipRequestRecord;
+}) {
+  const { vipRequest } = params;
+  return dispatchEmail({
+    to: vipRequest.applicantEmail,
+    subject: `VIP Approval Certificate Update: ${vipRequest.celebrityName} (${vipRequest.status.replaceAll('_', ' ')})`,
+    html: `<p>Hello ${vipRequest.applicantName},</p><p>Your request for a <strong>${vipRequest.celebrityName} — VIP Approval Certificate</strong> is now: <strong>${vipRequest.status.replaceAll('_', ' ')}</strong>.</p>${vipRequest.adminNote ? `<p>Concierge note: ${vipRequest.adminNote}</p>` : ''}`,
+  });
+}
+
+export async function sendPasswordResetEmail(params: {
+  toEmail: string;
+  toName: string;
+  resetToken: string;
+}) {
+  const appUrl = process.env.APP_URL || 'https://alltickets.store';
+  return dispatchEmail({
+    to: params.toEmail,
+    subject: 'AllTickets.store Password Reset Request',
+    html: `<p>Hello ${params.toName},</p><p>Use this single-use reset code within 30 minutes to reset your AllTickets password:</p><p style="font-family:monospace;background:#f8fafc;padding:12px;border-radius:8px;word-break:break-all;">${params.resetToken}</p><p>If you did not request this reset on ${appUrl}, ignore this email.</p>`,
+  });
 }

@@ -5,6 +5,18 @@ export type TicketStatus = 'valid' | 'checked_in' | 'transferred' | 'refunded' |
 export type OrderStatus = 'pending' | 'paid' | 'refunded' | 'partially_refunded' | 'failed';
 export type CurrencyCode = 'USD' | 'EUR' | 'GBP';
 
+export type PaymentMethodId = 'cash_app' | 'paypal' | 'zelle' | 'venmo' | 'chime' | 'apple_pay' | 'bitcoin';
+export type ManualPaymentStatus = 'pending_instructions' | 'awaiting_payment' | 'payment_submitted' | 'approved' | 'rejected' | 'expired';
+export type VipExperienceStatus = 'available_for_request' | 'pending_approval' | 'unavailable';
+export type VipRequestStatus =
+  | 'available_for_request'
+  | 'pending_approval'
+  | 'approved'
+  | 'rejected'
+  | 'fulfillment_in_progress'
+  | 'completed'
+  | 'refunded';
+
 export interface Profile {
   id: string;
   email: string;
@@ -135,6 +147,8 @@ export interface ReservationHold {
   }[];
   subtotalCents: number;
   serviceFeeCents: number;
+  discountCents?: number;
+  promoCode?: string;
   totalCents: number;
   currency: CurrencyCode;
 }
@@ -168,6 +182,7 @@ export interface Order {
   totalCents: number;
   billingEmail: string;
   billingName: string;
+  paymentMethod?: PaymentMethodId | 'stripe_card';
   createdAt: string;
   items: OrderItem[];
   ticketIds: string[];
@@ -257,4 +272,113 @@ export interface PromoCode {
   minSubtotalCents?: number;
   validUntil: string;
   active: boolean;
+}
+
+export interface PaymentMethodConfig {
+  method: PaymentMethodId;
+  label: string;
+  group: 'Wallet' | 'Transfer' | 'Crypto';
+  enabled: boolean;
+  configured: boolean;
+  handle: string;
+  instructions: string;
+  updatedAt: string;
+  updatedBy?: string;
+}
+
+export interface PaymentRequestRecord {
+  id: string;
+  reservation_id: string;
+  user_id: string;
+  billing_name: string;
+  billing_email: string;
+  payment_method: Exclude<PaymentMethodId, 'bitcoin'>;
+  amount_cents: number;
+  currency: CurrencyCode;
+  status: ManualPaymentStatus;
+  admin_note?: string | null;
+  customer_note?: string | null;
+  order_id?: string | null;
+  submitted_at: string;
+  reviewed_at?: string | null;
+  reviewed_by?: string | null;
+}
+
+export interface BitcoinSubmissionRecord {
+  id: string;
+  reservation_id: string;
+  user_id: string;
+  billing_name: string;
+  billing_email: string;
+  transaction_id: string;
+  amount_cents: number;
+  currency: CurrencyCode;
+  btc_amount: number;
+  exchange_rate: number;
+  wallet_address: string;
+  blockchain_verified: boolean;
+  confirmations: number;
+  detected_sats: number;
+  verification_note?: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  rejection_reason?: string | null;
+  order_id?: string | null;
+  submitted_at: string;
+  reviewed_at?: string | null;
+  reviewed_by?: string | null;
+}
+
+export interface VipExperienceItem {
+  id: string;
+  slug: string;
+  celebrityName: string;
+  title: string;
+  categoryLabel: string;
+  shortDescription: string;
+  description: string;
+  imageUrl?: string;
+  imageCredit?: string;
+  imageSource?: string;
+  imageLicense?: string;
+  imageLicenseUrl?: string;
+  basePriceCents: number;
+  currency: CurrencyCode;
+  status: VipExperienceStatus;
+  termsNote?: string;
+  updatedAt: string;
+}
+
+export interface VipRequestRecord {
+  id: string;
+  vipExperienceId: string;
+  celebrityName: string;
+  title: string;
+  userId: string;
+  applicantName: string;
+  applicantEmail: string;
+  preferredCity?: string;
+  preferredDates?: string;
+  packageNotes?: string;
+  quotedPriceCents: number;
+  currency: CurrencyCode;
+  paymentMethod?: PaymentMethodId;
+  paymentReference?: string;
+  status: VipRequestStatus;
+  adminNote?: string;
+  reviewedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RefundRecord {
+  id: string;
+  ticketId: string;
+  orderId: string;
+  userId: string;
+  amountCents: number;
+  currency: CurrencyCode;
+  reason: string;
+  status: 'completed' | 'requested' | 'rejected';
+  processedBy: string;
+  createdAt: string;
 }

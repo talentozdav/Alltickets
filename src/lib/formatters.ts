@@ -1,5 +1,32 @@
 import { CurrencyCode } from '../types';
 
+// Reference FX rates anchored to USD for clear display conversion across USD, EUR, GBP.
+// Checkout charges and payment quotes lock server-side in the listing's settlement currency.
+const USD_PER_UNIT: Record<CurrencyCode, number> = {
+  USD: 1.0,
+  EUR: 1.08,
+  GBP: 1.27,
+};
+
+export function convertCurrencyCents(
+  amountCents: number,
+  fromCurrency: CurrencyCode = 'USD',
+  toCurrency: CurrencyCode = 'USD'
+): number {
+  if (fromCurrency === toCurrency) return amountCents;
+  const amountUsd = amountCents * USD_PER_UNIT[fromCurrency];
+  return Math.round(amountUsd / USD_PER_UNIT[toCurrency]);
+}
+
+export function formatConvertedPrice(
+  cents: number,
+  fromCurrency: CurrencyCode = 'USD',
+  toCurrency: CurrencyCode = 'USD'
+): string {
+  const converted = convertCurrencyCents(cents, fromCurrency, toCurrency);
+  return formatPrice(converted, toCurrency);
+}
+
 export function formatPrice(cents: number, currency: CurrencyCode = 'USD'): string {
   const amount = cents / 100;
   switch (currency) {

@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { EventItem, CurrencyCode } from '../types';
-import { formatPrice, formatDate } from '../lib/formatters';
+import { formatConvertedPrice, formatPrice, formatDate } from '../lib/formatters';
 
 interface EventCardProps {
   event: EventItem;
@@ -10,6 +10,8 @@ interface EventCardProps {
 }
 
 export const EventCard: React.FC<EventCardProps> = ({ event, currentCurrency, onSelect }) => {
+  const showSettlementNote = currentCurrency !== event.currency;
+
   return (
     <div
       onClick={() => onSelect(event)}
@@ -23,14 +25,12 @@ export const EventCard: React.FC<EventCardProps> = ({ event, currentCurrency, on
           referrerPolicy="no-referrer"
           className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-300 ease-out"
         />
-        {/* Subtle contrast scrim for text readability if needed */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
       </div>
 
       {/* Content Container */}
       <div className="p-5 flex flex-col flex-1 justify-between">
         <div className="space-y-2">
-          {/* Zero-Pill Unboxed Metadata with Typographic Separators */}
           <div className="flex items-center flex-wrap gap-1.5 text-xs text-[#717171]">
             <span>{event.categoryName}</span>
             <span aria-hidden="true">·</span>
@@ -51,14 +51,19 @@ export const EventCard: React.FC<EventCardProps> = ({ event, currentCurrency, on
         </div>
 
         {/* Pricing and Action Baseline */}
-        <div className="pt-4 mt-3 border-t border-[#EAEAEA] flex items-center justify-between">
+        <div className="pt-4 mt-3 border-t border-[#EAEAEA] flex items-center justify-between gap-2">
           <div>
             <span className="text-[11px] uppercase tracking-wider text-[#717171] block">
               Tickets From
             </span>
             <span className="text-sm font-semibold text-[#111111] font-mono tabular-nums">
-              {formatPrice(event.startingPriceCents, event.currency)}
+              {formatConvertedPrice(event.startingPriceCents, event.currency, currentCurrency)}
             </span>
+            {showSettlementNote && (
+              <span className="block text-[10px] text-[#717171] font-mono">
+                Billed {formatPrice(event.startingPriceCents, event.currency)}
+              </span>
+            )}
           </div>
 
           <button
@@ -66,7 +71,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, currentCurrency, on
               e.stopPropagation();
               onSelect(event);
             }}
-            className="flex items-center gap-1 text-xs font-semibold text-[#315EFB] group-hover:translate-x-0.5 transition-transform"
+            className="flex items-center gap-1 text-xs font-semibold text-[#315EFB] group-hover:translate-x-0.5 transition-transform shrink-0"
           >
             <span>Book Tickets</span>
             <ArrowUpRight className="w-3.5 h-3.5" />

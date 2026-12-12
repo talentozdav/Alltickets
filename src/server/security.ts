@@ -2,9 +2,27 @@ import crypto from 'crypto';
 import { Request, Response, NextFunction } from 'express';
 import { UserRole } from '../types';
 
-// Production sessions must use a deployment-managed secret. The fallback is local-only.
-const SESSION_SECRET = process.env.SESSION_SECRET || (process.env.NODE_ENV === 'production' ? '' : 'local-development-only-session-secret');
+const EXPLICIT_SESSION_SECRET = process.env.SESSION_SECRET || '';
+
+// Never allow an empty-string HMAC key in any environment.
+function resolveSessionSecret(): string {
+  if (EXPLICIT_SESSION_SECRET) return EXPLICIT_SESSION_SECRET;
+  if (process.env.NODE_ENV === 'production') {
+    const seed = process.env.ADMIN_PASSCODE || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.TICKET_SIGNING_SECRET;
+    if (seed) {
+      return crypto.createHash('sha256').update(`alltickets-session:${seed}`).digest('hex');
+    }
+    return crypto.randomBytes(32).toString('hex');
+  }
+  return 'local-development-only-session-secret';
+}
+
+const SESSION_SECRET = resolveSessionSecret();
 const ADMIN_PASSCODE = process.env.ADMIN_PASSCODE || '';
+
+export function isSessionSecretConfigured(): boolean {
+  return Boolean(EXPLICIT_SESSION_SECRET);
+}
 
 export interface AuthenticatedUser {
   id: string;
@@ -70,7 +88,9 @@ export function verifySessionToken(token: string): SessionPayload | null {
     if (!encodedPayload || !signature) return null;
 
     const expectedSignature = crypto.createHmac('sha256', SESSION_SECRET).update(encodedPayload).digest('base64url');
-    if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature))) {
+    const sigBuf = Buffer.from(signature);
+    const expBuf = Buffer.from(expectedSignature);
+    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
       return null;
     }
 
@@ -79,6 +99,36 @@ export function verifySessionToken(token: string): SessionPayload | null {
       return null; // Expired
     }
     return payload;
+  } catch {
+    return null;
+  }
+}
+
+// 2A. Signed Password Reset Tokens (30-min validity, single-use nonce)
+export function createPasswordResetToken(email: string): { token: string; jti: string; expiresAt: string } {
+  const jti = crypto.randomBytes(12).toString('hex');
+  const exp = Date.now() + 30 * 60 * 1000;
+  const encoded = Buffer.from(JSON.stringify({
+    purpose: 'password_reset',
+    email: email.toLowerCase().trim(),
+    jti,
+    exp,
+  })).toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(encoded).digest('base64url');
+  return { token: `${encoded}.${sig}`, jti, expiresAt: new Date(exp).toISOString() };
+}
+
+export function verifyPasswordResetToken(token: string): { email: string; jti: string; exp: number } | null {
+  try {
+    const [encoded, sig] = token.split('.');
+    if (!encoded || !sig) return null;
+    const expected = crypto.createHmac('sha256', SESSION_SECRET).update(encoded).digest('base64url');
+    const sigBuf = Buffer.from(sig);
+    const expBuf = Buffer.from(expected);
+    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return null;
+    const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf-8'));
+    if (payload.purpose !== 'password_reset' || Date.now() > payload.exp || !payload.email || !payload.jti) return null;
+    return { email: payload.email, jti: payload.jti, exp: payload.exp };
   } catch {
     return null;
   }
@@ -127,7 +177,7 @@ const cleanupInterval = setInterval(() => {
 cleanupInterval.unref();
 
 // 4. Server-Side Authentication & Role Authorization Middleware
-export function authenticateRequest(req: Request, res: Response, next: NextFunction) {
+export function authenticateRequest(req: Request, _res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     (req as any).user = null;
@@ -182,7 +232,6 @@ export async function claimFirstRunAdmin(password: string): Promise<boolean> {
 
 export async function verifyAdminPasscode(input: string): Promise<boolean> {
   if (ADMIN_PASSCODE) {
-    // If process.env.ADMIN_PASSCODE is configured, it always takes precedence
     const inputBuf = Buffer.from(input);
     const adminBuf = Buffer.from(ADMIN_PASSCODE);
     if (inputBuf.length !== adminBuf.length) return false;

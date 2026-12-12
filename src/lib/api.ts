@@ -11,6 +11,13 @@ import {
   AuditLogEntry,
   Profile,
   UserRole,
+  VipExperienceItem,
+  VipRequestRecord,
+  VipRequestStatus,
+  PaymentMethodConfig,
+  PaymentMethodId,
+  Organizer,
+  RefundRecord,
 } from '../types';
 
 // In-memory token storage (never localStorage per securecoder guidelines)
@@ -33,8 +40,62 @@ function authHeaders(headers: Record<string, string> = {}): Record<string, strin
 }
 
 export const api = {
-  // Session & Role Management
   getSessionToken,
+  setSessionToken,
+
+  // Auth & Accounts
+  async register(payload: {
+    email: string;
+    password: string;
+    fullName: string;
+    role?: 'customer' | 'organizer';
+    country?: string;
+    preferredCurrency?: string;
+  }): Promise<{ profile: Profile; token: string }> {
+    const res = await fetch('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Registration failed');
+    setSessionToken(data.token);
+    return data;
+  },
+
+  async login(email: string, password: string): Promise<{ profile: Profile; token: string }> {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Login failed');
+    setSessionToken(data.token);
+    return data;
+  },
+
+  async forgotPassword(email: string): Promise<{ success: boolean; emailConfigured: boolean; message: string }> {
+    const res = await fetch('/api/auth/forgot-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Password reset request failed');
+    return data;
+  },
+
+  async resetPassword(token: string, newPassword: string): Promise<{ success: boolean; message: string }> {
+    const res = await fetch('/api/auth/reset-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, newPassword }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Password reset failed');
+    return data;
+  },
 
   async switchRole(role: UserRole): Promise<{ profile: Profile; token: string }> {
     const res = await fetch('/api/auth/switch-role', {
@@ -70,7 +131,7 @@ export const api = {
     return await res.json();
   },
 
-  // Public Catalog
+  // Public Catalog & VIP Approval Certificates
   async getCategories(): Promise<EventCategory[]> {
     const res = await fetch('/api/categories');
     const data = await res.json();
@@ -113,7 +174,58 @@ export const api = {
     return data.event;
   },
 
-  // Concurrency-Safe Reservations
+  async getVipExperiences(): Promise<VipExperienceItem[]> {
+    const res = await fetch('/api/vip-experiences');
+    const data = await res.json();
+    return data.experiences || [];
+  },
+
+  async createVipRequest(payload: {
+    vipExperienceId: string;
+    applicantName: string;
+    applicantEmail: string;
+    preferredCity?: string;
+    preferredDates?: string;
+    packageNotes?: string;
+    paymentMethod?: PaymentMethodId;
+  }): Promise<{ request: VipRequestRecord; message: string }> {
+    const res = await fetch('/api/vip-requests', {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not submit VIP Approval Certificate request');
+    return data;
+  },
+
+  async lookupVipRequests(email?: string, id?: string): Promise<VipRequestRecord[]> {
+    const query = new URLSearchParams();
+    if (email) query.set('email', email);
+    if (id) query.set('id', id);
+    const res = await fetch(`/api/vip-requests/lookup?${query.toString()}`, { headers: authHeaders() });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return data.requests || [];
+  },
+
+  async lookupOrders(email?: string, reference?: string): Promise<{
+    orders: Order[];
+    tickets: DigitalTicket[];
+    paymentRequests: any[];
+    bitcoinSubmissions: any[];
+    vipRequests: VipRequestRecord[];
+  }> {
+    const query = new URLSearchParams();
+    if (email) query.set('email', email);
+    if (reference) query.set('reference', reference);
+    const res = await fetch(`/api/orders/lookup?${query.toString()}`, { headers: authHeaders() });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Order lookup failed');
+    return data;
+  },
+
+  // Reservations & Payments
   async createReservation(params: {
     userId?: string;
     eventId: string;
@@ -133,16 +245,59 @@ export const api = {
     return data.reservation;
   },
 
+  async applyPromoToReservation(reservationId: string, code: string): Promise<ReservationHold> {
+    const res = await fetch(`/api/reservations/${encodeURIComponent(reservationId)}/promo`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ code }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Promo code invalid');
+    return data.reservation;
+  },
+
   async releaseReservation(reservationId: string): Promise<void> {
     await fetch(`/api/reservations/${reservationId}`, { method: 'DELETE' });
   },
 
-  async getBitcoinConfig(): Promise<any> { const res = await fetch('/api/bitcoin/config'); const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Bitcoin unavailable'); return data; },
-  async getBitcoinQuote(reservationId: string): Promise<any> { const res = await fetch(`/api/bitcoin/quote?reservationId=${encodeURIComponent(reservationId)}`, { headers: authHeaders() }); const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Bitcoin quote unavailable'); return data; },
+  async getPublicPaymentMethods(): Promise<any[]> {
+    const res = await fetch('/api/payment-methods/public');
+    const data = await res.json();
+    return data.methods || [];
+  },
 
-  async submitBitcoinPayment(params: { reservationId: string; billingName: string; billingEmail: string; transactionId: string; quotedBtcAmount: number; quotedAt: string }): Promise<any> {
-    const res = await fetch('/api/bitcoin/submit', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(params) });
-    const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Bitcoin submission failed'); return data;
+  async getBitcoinConfig(): Promise<any> {
+    const res = await fetch('/api/bitcoin/config');
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Bitcoin unavailable');
+    return data;
+  },
+
+  async getBitcoinQuote(reservationId: string): Promise<any> {
+    const res = await fetch(`/api/bitcoin/quote?reservationId=${encodeURIComponent(reservationId)}`, {
+      headers: authHeaders(),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Bitcoin quote unavailable');
+    return data;
+  },
+
+  async submitBitcoinPayment(params: {
+    reservationId: string;
+    billingName: string;
+    billingEmail: string;
+    transactionId: string;
+    quotedBtcAmount: number;
+    quotedAt: string;
+  }): Promise<any> {
+    const res = await fetch('/api/bitcoin/submit', {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(params),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Bitcoin submission failed');
+    return data;
   },
 
   async createPaymentRequest(params: {
@@ -163,7 +318,9 @@ export const api = {
 
   async getPaymentRequest(id: string, billingEmail: string): Promise<any> {
     const query = new URLSearchParams({ email: billingEmail });
-    const res = await fetch(`/api/payment-requests/${encodeURIComponent(id)}?${query.toString()}`);
+    const res = await fetch(`/api/payment-requests/${encodeURIComponent(id)}?${query.toString()}`, {
+      headers: authHeaders(),
+    });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Could not refresh payment request');
     return data;
@@ -178,40 +335,6 @@ export const api = {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Could not submit payment reference');
     return data;
-  },
-
-  // Stripe Payment Intent Creation
-  async createPaymentIntent(params: {
-    reservationId: string;
-    billingEmail: string;
-    promoCode?: string;
-  }): Promise<{ clientSecret: string; paymentIntentId: string; amountCents: number; currency: string; isLive: boolean }> {
-    const res = await fetch('/api/checkout/create-intent', {
-      method: 'POST',
-      headers: authHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify(params),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Failed to initialize payment');
-    return data;
-  },
-
-  // Checkout Finalization
-  async checkout(params: {
-    reservationId: string;
-    billingName: string;
-    billingEmail: string;
-    promoCode?: string;
-    paymentIntentId?: string;
-  }): Promise<{ order: Order; tickets: DigitalTicket[] }> {
-    const res = await fetch('/api/checkout', {
-      method: 'POST',
-      headers: authHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify(params),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Checkout failed');
-    return { order: data.order, tickets: data.tickets };
   },
 
   // Tickets & Wallet
@@ -286,18 +409,15 @@ export const api = {
   // Organizer Endpoints
   async getOrganizerStats(orgId?: string): Promise<OrganizerDashboardStats> {
     const query = orgId ? `?orgId=${encodeURIComponent(orgId)}` : '';
-    const res = await fetch(`/api/organizer/stats${query}`, {
-      headers: authHeaders(),
-    });
+    const res = await fetch(`/api/organizer/stats${query}`, { headers: authHeaders() });
     const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Unable to load organizer stats');
     return data.stats;
   },
 
   async getOrganizerEvents(orgId?: string): Promise<EventItem[]> {
     const query = orgId ? `?orgId=${encodeURIComponent(orgId)}` : '';
-    const res = await fetch(`/api/organizer/events${query}`, {
-      headers: authHeaders(),
-    });
+    const res = await fetch(`/api/organizer/events${query}`, { headers: authHeaders() });
     const data = await res.json();
     return data.events || [];
   },
@@ -313,37 +433,41 @@ export const api = {
     return data.event;
   },
 
+  async updateOrganizerEvent(eventId: string, payload: any): Promise<EventItem> {
+    const res = await fetch(`/api/organizer/events/${encodeURIComponent(eventId)}`, {
+      method: 'PUT',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to update event');
+    return data.event;
+  },
+
   async getOrganizerAttendees(orgId?: string): Promise<any[]> {
     const query = orgId ? `?orgId=${encodeURIComponent(orgId)}` : '';
-    const res = await fetch(`/api/organizer/attendees${query}`, {
-      headers: authHeaders(),
-    });
+    const res = await fetch(`/api/organizer/attendees${query}`, { headers: authHeaders() });
     const data = await res.json();
     return data.attendees || [];
   },
 
-  async connectStripeOrganizer(payload: any): Promise<{ url?: string; accountId?: string }> {
-    const res = await fetch('/api/organizer/stripe-connect', {
-      method: 'POST',
-      headers: authHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify(payload),
-    });
-    return await res.json();
+  async getOrganizerOrders(orgId?: string): Promise<Order[]> {
+    const query = orgId ? `?orgId=${encodeURIComponent(orgId)}` : '';
+    const res = await fetch(`/api/organizer/orders${query}`, { headers: authHeaders() });
+    const data = await res.json();
+    return data.orders || [];
   },
 
   // SuperAdmin Endpoints
   async getAdminStats(): Promise<AdminStats> {
-    const res = await fetch('/api/admin/stats', {
-      headers: authHeaders(),
-    });
+    const res = await fetch('/api/admin/stats', { headers: authHeaders() });
     const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Unauthorized');
     return data.stats;
   },
 
   async getAdminAuditLogs(): Promise<AuditLogEntry[]> {
-    const res = await fetch('/api/admin/audit-logs', {
-      headers: authHeaders(),
-    });
+    const res = await fetch('/api/admin/audit-logs', { headers: authHeaders() });
     const data = await res.json();
     return data.logs || [];
   },
@@ -366,11 +490,178 @@ export const api = {
     if (!res.ok) throw new Error('Failed to update organizer verification');
   },
 
+  async updatePlatformFees(percentage: number, fixedCents: number): Promise<{ platformFeePercentage: number; platformFixedFeeCents: number }> {
+    const res = await fetch('/api/admin/platform-fees', {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ percentage, fixedCents }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to update fees');
+    return data;
+  },
+
+  async getAdminPaymentMethods(): Promise<{ methods: PaymentMethodConfig[]; stripeConfigured: boolean }> {
+    const res = await fetch('/api/admin/payment-methods', { headers: authHeaders() });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Unable to load payment configurations');
+    return data;
+  },
+
+  async updateAdminPaymentMethod(method: PaymentMethodId, payload: Partial<PaymentMethodConfig>): Promise<PaymentMethodConfig> {
+    const res = await fetch(`/api/admin/payment-methods/${method}`, {
+      method: 'PUT',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to update payment method');
+    return data.method;
+  },
+
+  async getAdminManualPayments(): Promise<any[]> {
+    const res = await fetch('/api/admin/payment-requests', { headers: authHeaders() });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Unable to load payment requests');
+    return data.requests || [];
+  },
+
+  async issueManualPaymentInstructions(id: string, instructions: string): Promise<any> {
+    const res = await fetch(`/api/admin/payment-requests/${id}/instructions`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ instructions }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to issue instructions');
+    return data.request;
+  },
+
+  async reviewManualPayment(id: string, decision: 'approve' | 'reject', note?: string): Promise<any> {
+    const res = await fetch(`/api/admin/payment-requests/${id}/review`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ decision, note }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Payment review failed');
+    return data;
+  },
+
+  async getAdminBitcoinPayments(): Promise<any[]> {
+    const res = await fetch('/api/admin/bitcoin-payments', { headers: authHeaders() });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Unable to load Bitcoin submissions');
+    return data.payments || [];
+  },
+
+  async verifyBitcoinChain(id: string): Promise<{ payment: any; chainCheck: any }> {
+    const res = await fetch(`/api/admin/bitcoin-payments/${id}/verify-chain`, {
+      method: 'POST',
+      headers: authHeaders(),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Blockchain check failed');
+    return data;
+  },
+
+  async reviewBitcoinPayment(id: string, decision: 'approved' | 'rejected', reason?: string): Promise<any> {
+    const res = await fetch(`/api/admin/bitcoin-payments/${id}/review`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ decision, reason }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Bitcoin review failed');
+    return data;
+  },
+
+  async getAdminVipRequests(): Promise<VipRequestRecord[]> {
+    const res = await fetch('/api/admin/vip-requests', { headers: authHeaders() });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Unable to load VIP requests');
+    return data.requests || [];
+  },
+
+  async updateAdminVipExperience(id: string, payload: { basePriceCents?: number; status?: string; description?: string; termsNote?: string }): Promise<VipExperienceItem> {
+    const res = await fetch(`/api/admin/vip-experiences/${id}`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to update VIP listing');
+    return data.experience;
+  },
+
+  async reviewAdminVipRequest(id: string, status: VipRequestStatus, adminNote?: string): Promise<VipRequestRecord> {
+    const res = await fetch(`/api/admin/vip-requests/${id}/review`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ status, adminNote }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to update VIP request');
+    return data.request;
+  },
+
+  async getAdminOrders(): Promise<Order[]> {
+    const res = await fetch('/api/admin/orders', { headers: authHeaders() });
+    const data = await res.json();
+    return data.orders || [];
+  },
+
+  async getAdminOrganizers(): Promise<Organizer[]> {
+    const res = await fetch('/api/admin/organizers', { headers: authHeaders() });
+    const data = await res.json();
+    return data.organizers || [];
+  },
+
+  async getAdminCustomers(): Promise<Profile[]> {
+    const res = await fetch('/api/admin/customers', { headers: authHeaders() });
+    const data = await res.json();
+    return data.customers || [];
+  },
+
+  async getAdminRefunds(): Promise<RefundRecord[]> {
+    const res = await fetch('/api/admin/refunds', { headers: authHeaders() });
+    const data = await res.json();
+    return data.refunds || [];
+  },
+
+  async adminRefundTicket(ticketId: string, reason: string): Promise<string> {
+    const res = await fetch(`/api/admin/refunds/${ticketId}`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ reason }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Refund failed');
+    return data.message;
+  },
+
+  async getAdminDiscoveryQueue(): Promise<any[]> {
+    const res = await fetch('/api/admin/discovery', { headers: authHeaders() });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Unable to load discovery queue');
+    return data.events || [];
+  },
+
+  async reviewAdminDiscovery(id: string, decision: 'published' | 'rejected'): Promise<void> {
+    const res = await fetch(`/api/admin/discovery/${id}/review`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ decision }),
+    });
+    if (!res.ok) throw new Error('Discovery review failed');
+  },
+
   // GDPR Rights
   async exportUserData(): Promise<void> {
     const res = await fetch('/api/user/export-data', {
       headers: authHeaders(),
     });
+    if (!res.ok) throw new Error('Sign in to export your personal data archive.');
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');

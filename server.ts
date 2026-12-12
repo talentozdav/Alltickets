@@ -13,6 +13,7 @@ const isProd = process.env.NODE_ENV === 'production';
 app.use(cors({ origin: true, credentials: true }));
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   next();
 });
@@ -20,8 +21,12 @@ app.use((_req, res, next) => {
 // SPA document responses must not be cached on extensionless routes either.
 // This prevents a browser from reusing stale HTML that points to old bundles.
 app.use((req, res, next) => {
-  if (isProd && req.method === 'GET' && !req.path.startsWith('/api/') &&
-      (req.path === '/' || path.extname(req.path) === '')) {
+  if (
+    isProd &&
+    req.method === 'GET' &&
+    !req.path.startsWith('/api/') &&
+    (req.path === '/' || req.path === '/index.html' || path.extname(req.path) === '')
+  ) {
     res.setHeader('Cache-Control', 'no-store, max-age=0, must-revalidate');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');
@@ -30,6 +35,7 @@ app.use((req, res, next) => {
 });
 
 app.use(express.json({
+  limit: '1mb',
   verify: (req: any, _res, buf) => { req.rawBody = buf; },
 }));
 app.use('/api', apiRouter);
@@ -39,8 +45,10 @@ app.get('/health', (_req, res) => {
 
 if (isProd) {
   const distPath = path.resolve(__dirname, 'dist');
-  app.use(express.static(distPath));
+  // index: false ensures `/` falls through to app.get('*') with strict no-store headers.
+  app.use(express.static(distPath, { index: false }));
   app.get('*', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store, max-age=0, must-revalidate');
     res.sendFile(path.resolve(distPath, 'index.html'));
   });
 } else {

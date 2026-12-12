@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   Ticket,
   MapPin,
-  Globe,
   User,
   Shield,
   Briefcase,
@@ -10,9 +9,11 @@ import {
   Menu,
   X,
   ChevronDown,
-  Star
+  Star,
+  LogOut,
+  LogIn,
 } from 'lucide-react';
-import { CurrencyCode, UserRole } from '../types';
+import { CurrencyCode, Profile, UserRole } from '../types';
 
 interface NavbarProps {
   currentView: string;
@@ -22,7 +23,10 @@ interface NavbarProps {
   selectedCity: string;
   onCityChange: (city: string) => void;
   userRole: UserRole;
+  currentUser: Profile | null;
   onRoleChange: (role: UserRole) => void;
+  onOpenAuth: () => void;
+  onSignOut: () => void;
   ticketCount: number;
 }
 
@@ -34,7 +38,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   selectedCity,
   onCityChange,
   userRole,
+  currentUser,
   onRoleChange,
+  onOpenAuth,
+  onSignOut,
   ticketCount,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -50,11 +57,12 @@ export const Navbar: React.FC<NavbarProps> = ({
     { id: 'Los Angeles', label: 'Los Angeles, US' },
   ];
 
+  const isDev = import.meta.env.DEV;
+
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#EAEAEA]">
-      {/* Top Bar Contract: 3 zones separated by gap-8 */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
-        
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
+
         {/* ZONE 1: Brand Wordmark */}
         <button
           onClick={() => {
@@ -68,8 +76,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           </span>
         </button>
 
-        {/* ZONE 2: 4-5 Concise Navigation Links */}
-        <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[#717171]">
+        {/* ZONE 2: Concise Navigation Links */}
+        <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#717171]">
           <button
             onClick={() => onNavigate('discover', 'concerts')}
             className={`hover:text-[#111111] transition-colors whitespace-nowrap shrink-0 ${
@@ -85,16 +93,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             Cinema
           </button>
           <button
-            onClick={() => onNavigate('discover', 'celebrity-experiences')}
+            onClick={() => onNavigate('discover', 'sports')}
             className="hover:text-[#111111] transition-colors whitespace-nowrap shrink-0"
           >
-            Experiences
-          </button>
-          <button
-            onClick={() => onNavigate('discover', 'festivals')}
-            className="hover:text-[#111111] transition-colors whitespace-nowrap shrink-0"
-          >
-            Festivals
+            Sports
           </button>
           <button
             onClick={() => onNavigate('discover', 'all')}
@@ -106,13 +108,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => onNavigate('vip-pricing')}
             className="hover:text-[#315EFB] transition-colors whitespace-nowrap shrink-0 font-semibold text-[#315EFB]"
           >
-            A-list VIP
+            VIP Certificates
           </button>
         </nav>
 
-        {/* ZONE 3: Primary Action & Quick Tools */}
-        <div className="flex items-center gap-3 shrink-0">
-          
+        {/* ZONE 3: Tools, Wallet & Account */}
+        <div className="flex items-center gap-2.5 shrink-0">
+
           {/* Location Selector */}
           <div className="relative hidden lg:block">
             <button
@@ -164,48 +166,59 @@ export const Navbar: React.FC<NavbarProps> = ({
             ))}
           </div>
 
-          {/* Always-visible A-list shortcut on mobile */}
+          {/* Mobile VIP shortcut */}
           <button
             onClick={() => onNavigate('vip-pricing')}
-            className="md:hidden flex items-center gap-1.5 py-2 px-2.5 text-[11px] font-semibold rounded-lg border border-[#315EFB]/25 bg-blue-50 text-[#315EFB] whitespace-nowrap"
-            aria-label="View A-list VIP pricing"
+            className="md:hidden flex items-center gap-1 py-2 px-2.5 text-[11px] font-semibold rounded-lg border border-[#315EFB]/25 bg-blue-50 text-[#315EFB] whitespace-nowrap"
+            aria-label="View VIP Approval Certificates"
           >
             <Star className="w-3.5 h-3.5" />
-            <span>A-list VIP</span>
+            <span>VIP</span>
           </button>
 
           {/* Digital Ticket Wallet Button */}
           <button
             onClick={() => onNavigate('wallet')}
-            className={`flex items-center gap-2 py-2 px-3 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap ${
+            className={`flex items-center gap-1.5 py-2 px-3 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap ${
               currentView === 'wallet'
                 ? 'bg-[#315EFB]/10 text-[#315EFB] border-[#315EFB]/30'
                 : 'bg-white text-[#111111] border-[#EAEAEA] hover:border-slate-300'
             }`}
-            title="My Tickets"
+            title="My Tickets & Order Lookup"
           >
             <Ticket className="w-4 h-4 text-[#315EFB]" />
             <span className="hidden sm:inline">My Tickets</span>
             {ticketCount > 0 && (
-              <span className="text-[11px] font-bold px-1.5 py-0.2 text-[#315EFB] tabular-nums">
+              <span className="text-[11px] font-bold text-[#315EFB] tabular-nums">
                 ({ticketCount})
               </span>
             )}
           </button>
 
-          {/* Portal Switcher (Customer / Organizer / Scanner / Admin) */}
+          {/* Sign In Button when guest */}
+          {!currentUser && (
+            <button
+              onClick={onOpenAuth}
+              className="hidden sm:flex items-center gap-1.5 py-2 px-3 text-xs font-semibold border border-[#EAEAEA] text-[#111111] rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap"
+            >
+              <LogIn className="w-3.5 h-3.5 text-[#315EFB]" />
+              <span>Sign In</span>
+            </button>
+          )}
+
+          {/* Account / Portal Menu */}
           <div className="relative">
             <button
               onClick={() => {
                 setRoleDropdownOpen(!roleDropdownOpen);
                 setLocationDropdownOpen(false);
               }}
-              className="flex items-center gap-1.5 py-2 px-3.5 text-xs font-medium bg-[#111111] text-white rounded-lg hover:bg-black transition-colors whitespace-nowrap shadow-xs"
+              className="flex items-center gap-1.5 py-2 px-3 text-xs font-medium bg-[#111111] text-white rounded-lg hover:bg-black transition-colors whitespace-nowrap shadow-xs"
             >
               {userRole === 'admin' ? (
                 <>
                   <Shield className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Admin Portal</span>
+                  <span>Admin</span>
                 </>
               ) : userRole === 'organizer' ? (
                 <>
@@ -220,39 +233,64 @@ export const Navbar: React.FC<NavbarProps> = ({
               ) : (
                 <>
                   <User className="w-3.5 h-3.5" />
-                  <span>Account</span>
+                  <span className="max-w-[90px] truncate">{currentUser ? currentUser.fullName.split(' ')[0] : 'Portals'}</span>
                 </>
               )}
               <ChevronDown className="w-3 h-3 text-slate-400" />
             </button>
 
             {roleDropdownOpen && (
-              <div className="absolute right-0 mt-2 w-56 bg-white border border-[#EAEAEA] rounded-xl shadow-xl py-2 z-50">
-                <div className="px-3.5 py-1.5 border-b border-slate-100">
-                  <p className="text-[11px] text-[#717171] uppercase tracking-wider font-semibold">Active Mode</p>
-                  <p className="text-xs font-semibold text-[#111111] capitalize">{userRole} View</p>
+              <div className="absolute right-0 mt-2 w-60 bg-white border border-[#EAEAEA] rounded-xl shadow-xl py-2 z-50">
+                <div className="px-3.5 py-2 border-b border-slate-100">
+                  <p className="text-[10px] text-[#717171] uppercase tracking-wider font-semibold">
+                    {currentUser ? 'Signed In As' : 'Workspace Access'}
+                  </p>
+                  <p className="text-xs font-semibold text-[#111111] truncate">
+                    {currentUser ? `${currentUser.email} (${currentUser.role})` : 'Guest Browser Session'}
+                  </p>
                 </div>
+
                 <div className="py-1">
                   <button
                     onClick={() => {
-                      onRoleChange('customer');
-                      onNavigate('wallet');
                       setRoleDropdownOpen(false);
+                      onOpenAuth();
+                    }}
+                    className="w-full text-left px-3.5 py-2 text-xs text-[#315EFB] font-semibold hover:bg-slate-50 flex items-center gap-2"
+                  >
+                    <LogIn className="w-3.5 h-3.5" />
+                    <span>{currentUser ? 'Switch / Register Account' : 'Sign In / Create Account'}</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setRoleDropdownOpen(false);
+                      if (currentUser?.role === 'customer' || isDev) {
+                        if (isDev && !currentUser) onRoleChange('customer');
+                        onNavigate('wallet');
+                      } else {
+                        onOpenAuth();
+                      }
                     }}
                     className="w-full text-left px-3.5 py-2 text-xs text-[#111111] hover:bg-slate-50 flex items-center justify-between"
                   >
                     <span className="flex items-center gap-2">
                       <User className="w-3.5 h-3.5 text-[#717171]" />
-                      Customer (My Tickets)
+                      Customer Wallet & Lookup
                     </span>
                     {userRole === 'customer' && <span className="text-[#315EFB] font-bold">✓</span>}
                   </button>
 
                   <button
                     onClick={() => {
-                      onRoleChange('organizer');
-                      onNavigate('organizer');
                       setRoleDropdownOpen(false);
+                      if (currentUser?.role === 'organizer' || currentUser?.role === 'admin') {
+                        onNavigate('organizer');
+                      } else if (isDev) {
+                        onRoleChange('organizer');
+                      } else {
+                        onOpenAuth();
+                      }
                     }}
                     className="w-full text-left px-3.5 py-2 text-xs text-[#111111] hover:bg-slate-50 flex items-center justify-between"
                   >
@@ -263,26 +301,30 @@ export const Navbar: React.FC<NavbarProps> = ({
                     {userRole === 'organizer' && <span className="text-[#315EFB] font-bold">✓</span>}
                   </button>
 
-                  <button
-                    onClick={() => {
-                      onRoleChange('staff');
-                      onNavigate('scanner');
-                      setRoleDropdownOpen(false);
-                    }}
-                    className="w-full text-left px-3.5 py-2 text-xs text-[#111111] hover:bg-slate-50 flex items-center justify-between"
-                  >
-                    <span className="flex items-center gap-2">
-                      <QrCode className="w-3.5 h-3.5 text-emerald-600" />
-                      Staff Ticket Scanner
-                    </span>
-                    {userRole === 'staff' && <span className="text-[#315EFB] font-bold">✓</span>}
-                  </button>
+                  {(isDev || userRole === 'staff' || userRole === 'admin') && (
+                    <button
+                      onClick={() => {
+                        setRoleDropdownOpen(false);
+                        if (currentUser?.role === 'staff' || currentUser?.role === 'admin') {
+                          onNavigate('scanner');
+                        } else {
+                          onRoleChange('staff');
+                        }
+                      }}
+                      className="w-full text-left px-3.5 py-2 text-xs text-[#111111] hover:bg-slate-50 flex items-center justify-between"
+                    >
+                      <span className="flex items-center gap-2">
+                        <QrCode className="w-3.5 h-3.5 text-emerald-600" />
+                        Staff Ticket Scanner
+                      </span>
+                      {userRole === 'staff' && <span className="text-[#315EFB] font-bold">✓</span>}
+                    </button>
+                  )}
 
                   <button
                     onClick={() => {
-                      onRoleChange('admin');
-                      onNavigate('admin');
                       setRoleDropdownOpen(false);
+                      onRoleChange('admin');
                     }}
                     className="w-full text-left px-3.5 py-2 text-xs text-[#111111] hover:bg-slate-50 flex items-center justify-between"
                   >
@@ -292,6 +334,19 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </span>
                     {userRole === 'admin' && <span className="text-[#315EFB] font-bold">✓</span>}
                   </button>
+
+                  {currentUser && (
+                    <button
+                      onClick={() => {
+                        setRoleDropdownOpen(false);
+                        onSignOut();
+                      }}
+                      className="w-full text-left px-3.5 py-2 text-xs text-red-600 hover:bg-red-50 flex items-center gap-2 border-t border-slate-100 mt-1"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>Sign Out</span>
+                    </button>
+                  )}
                 </div>
               </div>
             )}
@@ -312,50 +367,23 @@ export const Navbar: React.FC<NavbarProps> = ({
       {mobileMenuOpen && (
         <div className="md:hidden border-t border-[#EAEAEA] bg-white px-4 pt-3 pb-6 space-y-4">
           <div className="grid grid-cols-2 gap-2 text-sm font-medium">
-            <button
-              onClick={() => {
-                onNavigate('discover', 'concerts');
-                setMobileMenuOpen(false);
-              }}
-              className="py-2 px-3 text-left rounded-lg bg-slate-50 text-[#111111]"
-            >
+            <button onClick={() => { onNavigate('discover', 'concerts'); setMobileMenuOpen(false); }} className="py-2 px-3 text-left rounded-lg bg-slate-50 text-[#111111]">
               Concerts
             </button>
-            <button
-              onClick={() => {
-                onNavigate('discover', 'cinema');
-                setMobileMenuOpen(false);
-              }}
-              className="py-2 px-3 text-left rounded-lg bg-slate-50 text-[#111111]"
-            >
+            <button onClick={() => { onNavigate('discover', 'cinema'); setMobileMenuOpen(false); }} className="py-2 px-3 text-left rounded-lg bg-slate-50 text-[#111111]">
               Cinema
             </button>
-            <button
-              onClick={() => {
-                onNavigate('discover', 'celebrity-experiences');
-                setMobileMenuOpen(false);
-              }}
-              className="py-2 px-3 text-left rounded-lg bg-slate-50 text-[#111111]"
-            >
-              Experiences
+            <button onClick={() => { onNavigate('discover', 'sports'); setMobileMenuOpen(false); }} className="py-2 px-3 text-left rounded-lg bg-slate-50 text-[#111111]">
+              Sports
             </button>
-            <button
-              onClick={() => {
-                onNavigate('discover', 'festivals');
-                setMobileMenuOpen(false);
-              }}
-              className="py-2 px-3 text-left rounded-lg bg-slate-50 text-[#111111]"
-            >
+            <button onClick={() => { onNavigate('discover', 'festivals'); setMobileMenuOpen(false); }} className="py-2 px-3 text-left rounded-lg bg-slate-50 text-[#111111]">
               Festivals
             </button>
-            <button
-              onClick={() => {
-                onNavigate('vip-pricing');
-                setMobileMenuOpen(false);
-              }}
-              className="py-2 px-3 text-left rounded-lg bg-blue-50 text-[#315EFB] font-semibold"
-            >
-              A-list VIP prices
+            <button onClick={() => { onNavigate('vip-pricing'); setMobileMenuOpen(false); }} className="py-2 px-3 text-left rounded-lg bg-blue-50 text-[#315EFB] font-semibold">
+              VIP Certificates
+            </button>
+            <button onClick={() => { setMobileMenuOpen(false); onOpenAuth(); }} className="py-2 px-3 text-left rounded-lg bg-slate-100 text-[#111111] font-semibold">
+              {currentUser ? 'Account Settings' : 'Sign In / Register'}
             </button>
           </div>
 
