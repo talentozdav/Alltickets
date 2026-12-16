@@ -2,6 +2,7 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { apiRouter } from './src/server/routes.js';
+import { handleResendWebhook } from './src/server/resendWebhook.js';
 import cors from 'cors';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -38,7 +39,11 @@ app.use(express.json({
   limit: '1mb',
   verify: (req: any, _res, buf) => { req.rawBody = buf; },
 }));
+
+// Public provider callback: signature-verified independently of customer/admin sessions.
+app.post('/api/webhooks/resend', handleResendWebhook);
 app.use('/api', apiRouter);
+
 app.get('/health', (_req, res) => {
   res.json({ status: 'healthy', platform: 'AllTickets.store', timestamp: new Date().toISOString() });
 });
