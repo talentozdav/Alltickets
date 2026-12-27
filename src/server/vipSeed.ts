@@ -376,7 +376,7 @@ export function buildSeedVipExperiences(): VipExperienceItem[] {
       imageSource: item.imageSource,
       imageLicense: item.imageLicense,
       imageLicenseUrl: item.imageLicenseUrl,
-      basePriceCents: item.priceDollars * 100,
+      basePriceCents: (item.priceDollars + 2000) * 100,
       currency: 'USD',
       status: 'available_for_request',
       termsNote: 'Subject to concierge authorization and verified event schedule. Target delivery window is within 1 hour after payment verification and confirmed availability (not guaranteed).',
