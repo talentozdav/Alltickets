@@ -37,37 +37,21 @@ export const Footer: React.FC<FooterProps> = ({
             <h4 className="text-xs font-bold uppercase tracking-wider text-[#111111]">
               Browse Categories
             </h4>
+
             <ul className="space-y-2">
-              <li>
-                <button onClick={() => onNavigateCategory('concerts')} className="hover:text-[#111111] transition-colors">
-                  Concerts & Live Music
-                </button>
-              </li>
-              <li>
-                <button onClick={() => onNavigateCategory('cinema')} className="hover:text-[#111111] transition-colors">
-                  Cinema & Screenings
-                </button>
-              </li>
-              <li>
-                <button onClick={() => onNavigateCategory('sports')} className="hover:text-[#111111] transition-colors">
-                  Sports & Live Arena
-                </button>
-              </li>
-              <li>
-                <button onClick={() => onNavigateCategory('celebrity-experiences')} className="hover:text-[#111111] transition-colors">
-                  VIP Approval Certificates
-                </button>
-              </li>
-              <li>
-                <button onClick={() => onNavigateCategory('festivals')} className="hover:text-[#111111] transition-colors">
-                  Music Festivals
-                </button>
-              </li>
-              <li>
-                <button onClick={() => onNavigateCategory('theatre')} className="hover:text-[#111111] transition-colors">
-                  Theatre & Performing Arts
-                </button>
-              </li>
+              {[
+                { label: 'Sports', slug: 'sports' },
+                { label: 'Concerts', slug: 'concerts' },
+                { label: 'Theatre', slug: 'theatre' },
+                { label: 'MLB', slug: 'mlb' },
+                { label: 'NFL', slug: 'nfl' },
+                { label: 'NHL', slug: 'nhl' },
+                { label: 'NBA', slug: 'nba' },
+                { label: 'VIP Approval Certificates', slug: 'celebrity-experiences' },
+                { label: 'Festivals', slug: 'festivals' },
+              ].map(({ label, slug }) => (
+                <li key={slug}><button onClick={() => onNavigateCategory(slug)} className="hover:text-[#111111] transition-colors">{label}</button></li>
+              ))}
             </ul>
           </div>
 
