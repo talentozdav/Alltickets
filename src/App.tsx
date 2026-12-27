@@ -467,8 +467,7 @@ export default function App() {
                 ))}
               </div>
             </section>
-            <SportsDirectory onSelectTeam={(_league, teamSlug) => {
-              const teamName = teamSlug.split('-').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
+            <SportsDirectory onSelectTeam={(_league, _teamSlug, teamName) => {
               setSelectedCategory('sports');
               setSearchQuery(teamName);
               setCurrentView('discover');
