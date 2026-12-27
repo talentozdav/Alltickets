@@ -211,6 +211,10 @@ export default function App() {
   };
 
   const handleNavigate = (view: string, filterCat?: string) => {
+    if (view === 'home') {
+      window.history.pushState({}, '', '/');
+      setSportsPath('/');
+    }
     if (filterCat && ['sports', 'nba', 'nfl', 'mlb', 'nhl'].includes(filterCat)) {
       handleSportsNavigate(filterCat === 'sports' ? '/sports' : `/${filterCat}`);
       return;
