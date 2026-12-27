@@ -19,13 +19,14 @@ export const EventCard: React.FC<EventCardProps> = ({ event, currentCurrency, on
     >
       {/* Media Container */}
       <div className="relative aspect-[16/10] w-full bg-slate-100 overflow-hidden">
+        <div data-image-fallback="true" className="absolute inset-0 hidden items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-[#315EFB] px-5 text-center text-sm font-bold text-white">{event.categoryName}<span className="mt-1 block text-xs font-normal text-white/75">AllTickets experience</span></div>
         <img
           src={event.imageUrl}
           alt={event.title}
           referrerPolicy="no-referrer"
           loading="lazy"
           decoding="async"
-          onError={(event) => { event.currentTarget.style.visibility = "hidden"; }}
+          onError={(event) => { event.currentTarget.style.display = 'none'; const fallback = event.currentTarget.parentElement?.querySelector('[data-image-fallback]') as HTMLElement | null; if (fallback) fallback.style.display = 'flex'; }}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
