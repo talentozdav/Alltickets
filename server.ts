@@ -51,8 +51,18 @@ app.get('/health', (_req, res) => {
 
 // Public, server-rendered SEO landing pages. These return meaningful HTML to
 // crawlers and users without requiring the React application to boot first.
-app.get(/^\\/(concert-tickets|event-tickets|movie-tickets|vip-experiences|celebrity-vip|sports-tickets|festival-tickets|theatre-tickets)\\/?$/, (req, res, next) => {
-  const html = renderSeoLandingPage(String(req.params[0] || ''));
+app.get([
+  '/concert-tickets',
+  '/event-tickets',
+  '/movie-tickets',
+  '/vip-experiences',
+  '/celebrity-vip',
+  '/sports-tickets',
+  '/festival-tickets',
+  '/theatre-tickets',
+], (req, res, next) => {
+  const slug = req.path.split('/').filter(Boolean)[0] || '';
+  const html = renderSeoLandingPage(slug);
   if (!html) return next();
   res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400');
   res.type('html').send(html);
