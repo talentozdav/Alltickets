@@ -18,12 +18,15 @@ export const EventCard: React.FC<EventCardProps> = ({ event, currentCurrency, on
       className="group cursor-pointer bg-white border border-[#EAEAEA] rounded-xl overflow-hidden hover:border-slate-300 transition-all duration-200 flex flex-col h-full"
     >
       {/* Media Container */}
-      <div className="relative aspect-[4/3] w-full bg-slate-100 overflow-hidden">
+      <div className="relative aspect-[16/10] w-full bg-slate-100 overflow-hidden">
         <img
           src={event.imageUrl}
           alt={event.title}
           referrerPolicy="no-referrer"
-          className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-300 ease-out"
+          loading="lazy"
+          decoding="async"
+          onError={(event) => { event.currentTarget.style.visibility = "hidden"; }}
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
       </div>
