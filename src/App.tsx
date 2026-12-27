@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import heroStadium from './assets/images/hero_stadium_concert_1796004031787.jpg';
+import { SportsDirectory } from './components/SportsDirectory';
 import {
   Search,
   Ticket,
@@ -43,7 +45,26 @@ import { api } from './lib/api';
 import { formatConvertedPrice, formatPrice, formatDate, formatTime } from './lib/formatters';
 
 export default function App() {
-  const [currentView, setCurrentView] = useState<'home' | 'discover' | 'event-detail' | 'wallet' | 'scanner' | 'organizer' | 'admin'>('home');
+  const [currentView, setCurrentView] = useState<'home' | 'discover' | 'sports-directory' | 'event-detail' | 'wallet' | 'scanner' | 'organizer' | 'admin'>(() => /^(\/(nba|nfl|mlb|nhl)(\/|$)|\/sports$)/.test(window.location.pathname) ? 'sports-directory' : 'home');
+  const [sportsPath, setSportsPath] = useState(window.location.pathname);
+
+  const handleSportsNavigate = (path: string) => {
+    window.history.pushState({}, '', path);
+    setSportsPath(path);
+    setCurrentView('sports-directory');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    const syncPath = () => {
+      const path = window.location.pathname;
+      setSportsPath(path);
+      if (/^(\/(nba|nfl|mlb|nhl)(\/|$)|\/sports$)/.test(path)) setCurrentView('sports-directory');
+      else if (currentView === 'sports-directory') setCurrentView('home');
+    };
+    window.addEventListener('popstate', syncPath);
+    return () => window.removeEventListener('popstate', syncPath);
+  }, [currentView]);
   const [currency, setCurrency] = useState<CurrencyCode>('USD');
   const [selectedCity, setSelectedCity] = useState<string>('all');
   const [userRole, setUserRole] = useState<UserRole>('customer');
@@ -190,6 +211,14 @@ export default function App() {
   };
 
   const handleNavigate = (view: string, filterCat?: string) => {
+    if (view === 'home') {
+      window.history.pushState({}, '', '/');
+      setSportsPath('/');
+    }
+    if (filterCat && ['sports', 'nba', 'nfl', 'mlb', 'nhl'].includes(filterCat)) {
+      handleSportsNavigate(filterCat === 'sports' ? '/sports' : `/${filterCat}`);
+      return;
+    }
     if (view === 'vip-pricing') {
       setCurrentView('home');
       window.setTimeout(() => {
@@ -341,7 +370,7 @@ export default function App() {
             <section className="relative bg-black text-white overflow-hidden">
               <div className="absolute inset-0 z-0">
                 <img
-                  src="/src/assets/images/hero_stadium_concert_1796004031787.jpg"
+                  src={heroStadium}
                   alt="Stadium Concert Atmosphere"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover opacity-50 scale-102"
@@ -803,6 +832,8 @@ export default function App() {
             )}
           </div>
         )}
+
+        {currentView === 'sports-directory' && <SportsDirectory pathname={sportsPath} onNavigate={handleSportsNavigate} />}
 
         {/* 3. EVENT DETAIL PAGE */}
         {currentView === 'event-detail' && selectedEvent && (
