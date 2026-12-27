@@ -59,7 +59,7 @@ export default function App() {
 
   // Discovery Filter State
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState<string>(() => new URLSearchParams(window.location.search).get('search') || '');
   const [sortBy, setSortBy] = useState<string>('popular');
   const [filterSeatedOnly] = useState<boolean>(false);
 
@@ -198,7 +198,21 @@ export default function App() {
       return;
     }
     if (filterCat) {
-      setSelectedCategory(filterCat);
+      const leagueSearch: Record<string, string> = {
+        mlb: 'MLB',
+        nfl: 'NFL',
+        nhl: 'NHL',
+        nba: 'NBA',
+        'premier-league': 'Premier League',
+        'champions-league': 'Champions League',
+      };
+      if (leagueSearch[filterCat]) {
+        setSelectedCategory('sports');
+        setSearchQuery(leagueSearch[filterCat]);
+      } else {
+        setSelectedCategory(filterCat);
+        if (filterCat === 'all') setSearchQuery('');
+      }
     }
     setCurrentView(view as any);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -397,6 +411,61 @@ export default function App() {
               </div>
             </section>
 
+
+            {/* Discover by City */}
+            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315EFB]">Explore destinations</p>
+                  <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#111111]">Discover events by city</h2>
+                  <p className="mt-1 text-xs text-[#717171]">Find live experiences in major entertainment destinations.</p>
+                </div>
+                <button onClick={() => { setSelectedCity('all'); handleNavigate('discover', 'all'); }} className="text-xs font-semibold text-[#315EFB] hover:underline">All destinations</button>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                {[
+                  { city: 'New York', country: 'United States', image: 'https://images.unsplash.com/photo-1518391846015-55a9cc003b25?auto=format&fit=crop&w=700&q=85' },
+                  { city: 'Los Angeles', country: 'United States', image: 'https://images.unsplash.com/photo-1515894347714-2f7e3f6e5f4e?auto=format&fit=crop&w=700&q=85' },
+                  { city: 'Miami', country: 'United States', image: 'https://images.unsplash.com/photo-1535498730771-e735b998cd64?auto=format&fit=crop&w=700&q=85' },
+                  { city: 'London', country: 'United Kingdom', image: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=700&q=85' },
+                  { city: 'Paris', country: 'France', image: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=700&q=85' },
+                  { city: 'Berlin', country: 'Germany', image: 'https://images.unsplash.com/photo-1560969184-10fe8719e047?auto=format&fit=crop&w=700&q=85' },
+                ].map(({ city, country, image }) => (
+                  <button key={city} onClick={() => { setSelectedCity(city); handleNavigate('discover', 'all'); }} className="group relative h-36 sm:h-44 overflow-hidden rounded-2xl text-left bg-slate-200">
+                    <img src={image} alt={city} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
+                    <span className="absolute bottom-3 left-3 right-3 text-white">
+                      <span className="block text-sm font-bold">{city}</span>
+                      <span className="block text-[10px] text-white/80">{country}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* Sports discovery */}
+            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315EFB]">Live sport</p>
+                <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#111111]">Find your next game</h2>
+                <p className="mt-1 text-xs text-[#717171]">Browse major leagues and competitions. Listings appear when event and ticket information is available.</p>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+                {[
+                  { name: 'All Sports', slug: 'sports' },
+                  { name: 'MLB', slug: 'mlb' },
+                  { name: 'NFL', slug: 'nfl' },
+                  { name: 'NHL', slug: 'nhl' },
+                  { name: 'NBA', slug: 'nba' },
+                  { name: 'Premier League', slug: 'premier-league' },
+                  { name: 'Champions League', slug: 'champions-league' },
+                ].map(({ name, slug }) => (
+                  <button key={slug} onClick={() => handleNavigate('discover', slug)} className="rounded-xl border border-[#EAEAEA] px-3 py-4 text-left text-xs font-semibold text-[#111111] hover:border-[#315EFB] hover:text-[#315EFB] hover:bg-blue-50/40 transition-colors">
+                    {name}<span className="mt-1 block text-[10px] font-normal text-[#717171]">Explore events <span aria-hidden="true">→</span></span>
+                  </button>
+                ))}
+              </div>
+            </section>
             {/* Trending Events */}
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
               <div className="flex items-center justify-between">
@@ -430,48 +499,30 @@ export default function App() {
               </div>
             </section>
 
-            {/* Cinema Spotlight */}
-            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="bg-slate-900 rounded-3xl overflow-hidden border border-slate-800 text-white grid grid-cols-1 lg:grid-cols-12 items-stretch">
-                <div className="lg:col-span-7 p-8 sm:p-12 flex flex-col justify-between space-y-6">
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#315EFB]">
-                      <span>Cinema & Screenings</span>
-                      <span aria-hidden="true" className="text-slate-600">·</span>
-                      <span>Interactive Seat Selection</span>
+            {/* Cinema Spotlight — sourced from the live event catalog */}
+            {events.filter(event => event.categorySlug === 'cinema').slice(0, 1).map(cinemaEvent => (
+              <section key={cinemaEvent.id} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="bg-slate-950 rounded-3xl overflow-hidden text-white grid grid-cols-1 lg:grid-cols-12 items-stretch">
+                  <div className="lg:col-span-7 p-8 sm:p-12 flex flex-col justify-between gap-6">
+                    <div className="space-y-3">
+                      <div className="text-xs font-semibold uppercase tracking-widest text-[#8EA5FF]">Cinema & Screenings · Featured listing</div>
+                      <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{cinemaEvent.title}</h3>
+                      <p className="text-sm text-slate-300 leading-relaxed">
+                        {cinemaEvent.venue?.name || 'Venue details available on the event page'}
+                        {cinemaEvent.venue?.city ? ` · ${cinemaEvent.venue.city}` : ''}
+                        {` · ${formatDate(cinemaEvent.startTime)}`}
+                      </p>
                     </div>
-                    <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                      Gala Premiere: "The Glass Horizon" (70mm Laser)
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl">
-                      Select reserved auditorium seating with atomic seat locking at The Royal Lumière Cinema in London.
-                    </p>
-                  </div>
-                  <div className="pt-2 flex flex-wrap items-center gap-4">
-                    <button
-                      onClick={() => {
-                        const cinemaEvent = events.find(e => e.categorySlug === 'cinema') || events[0];
-                        if (cinemaEvent) handleSelectEvent(cinemaEvent);
-                      }}
-                      className="py-3 px-6 bg-[#315EFB] hover:bg-[#254bd6] text-white text-xs font-semibold rounded-xl transition-colors shadow-sm"
-                    >
-                      Select Cinema Seats & Showtimes
+                    <button onClick={() => handleSelectEvent(cinemaEvent)} className="self-start py-3 px-6 bg-[#315EFB] hover:bg-[#254bd6] text-white text-xs font-semibold rounded-xl transition-colors">
+                      View screening & tickets
                     </button>
-                    <span className="text-xs font-mono text-slate-400">
-                      Standard, Club & VIP Recliners
-                    </span>
+                  </div>
+                  <div className="lg:col-span-5 relative min-h-[240px] bg-slate-800">
+                    <img src={cinemaEvent.imageUrl} alt={cinemaEvent.title} loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />
                   </div>
                 </div>
-                <div className="lg:col-span-5 relative min-h-[280px]">
-                  <img
-                    src="/src/assets/images/cinema_film_premiere_1796004031092.jpg"
-                    alt="Cinema Premiere"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              </div>
-            </section>
+              </section>
+            ))}
 
             {/* VIP Approval Certificate Spotlight */}
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
