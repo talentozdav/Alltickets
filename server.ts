@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url';
 import { apiRouter } from './src/server/routes.js';
 import { handleResendWebhook } from './src/server/resendWebhook.js';
 import cors from 'cors';
+import { renderSeoLandingPage } from './src/server/seo.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -46,6 +47,15 @@ app.use('/api', apiRouter);
 
 app.get('/health', (_req, res) => {
   res.json({ status: 'healthy', platform: 'AllTickets.store', timestamp: new Date().toISOString() });
+});
+
+// Public, server-rendered SEO landing pages. These return meaningful HTML to
+// crawlers and users without requiring the React application to boot first.
+app.get(/^\\/(concert-tickets|event-tickets|movie-tickets|vip-experiences|celebrity-vip|sports-tickets|festival-tickets|theatre-tickets)\\/?$/, (req, res, next) => {
+  const html = renderSeoLandingPage(String(req.params[0] || ''));
+  if (!html) return next();
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400');
+  res.type('html').send(html);
 });
 
 if (isProd) {
