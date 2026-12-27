@@ -25,6 +25,7 @@ import { CustomerAuthModal } from './components/CustomerAuthModal';
 import { VipRequestModal } from './components/VipRequestModal';
 import { Footer } from './components/Footer';
 import { PoliciesModal } from './components/PoliciesModal';
+import { SportsDirectory } from './components/SportsDirectory';
 import {
   EventItem,
   EventCategory,
@@ -466,6 +467,13 @@ export default function App() {
                 ))}
               </div>
             </section>
+            <SportsDirectory onSelectTeam={(_league, teamSlug) => {
+              const teamName = teamSlug.split('-').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
+              setSelectedCategory('sports');
+              setSearchQuery(teamName);
+              setCurrentView('discover');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }} />
             {/* Trending Events */}
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
               <div className="flex items-center justify-between">
