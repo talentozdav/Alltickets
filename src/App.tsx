@@ -59,7 +59,7 @@ export default function App() {
 
   // Discovery Filter State
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState<string>(() => new URLSearchParams(window.location.search).get('search') || '');
   const [sortBy, setSortBy] = useState<string>('popular');
   const [filterSeatedOnly] = useState<boolean>(false);
 
