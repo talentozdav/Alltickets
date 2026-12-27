@@ -397,6 +397,61 @@ export default function App() {
               </div>
             </section>
 
+
+            {/* Discover by City */}
+            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315EFB]">Explore destinations</p>
+                  <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#111111]">Discover events by city</h2>
+                  <p className="mt-1 text-xs text-[#717171]">Find live experiences in major entertainment destinations.</p>
+                </div>
+                <button onClick={() => { setSelectedCity('all'); handleNavigate('discover', 'all'); }} className="text-xs font-semibold text-[#315EFB] hover:underline">All destinations</button>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                {[
+                  { city: 'New York', country: 'United States', image: 'https://images.unsplash.com/photo-1518391846015-55a9cc003b25?auto=format&fit=crop&w=700&q=85' },
+                  { city: 'Los Angeles', country: 'United States', image: 'https://images.unsplash.com/photo-1515894347714-2f7e3f6e5f4e?auto=format&fit=crop&w=700&q=85' },
+                  { city: 'Miami', country: 'United States', image: 'https://images.unsplash.com/photo-1535498730771-e735b998cd64?auto=format&fit=crop&w=700&q=85' },
+                  { city: 'London', country: 'United Kingdom', image: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=700&q=85' },
+                  { city: 'Paris', country: 'France', image: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=700&q=85' },
+                  { city: 'Berlin', country: 'Germany', image: 'https://images.unsplash.com/photo-1560969184-10fe8719e047?auto=format&fit=crop&w=700&q=85' },
+                ].map(({ city, country, image }) => (
+                  <button key={city} onClick={() => { setSelectedCity(city); handleNavigate('discover', 'all'); }} className="group relative h-36 sm:h-44 overflow-hidden rounded-2xl text-left bg-slate-200">
+                    <img src={image} alt={city} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
+                    <span className="absolute bottom-3 left-3 right-3 text-white">
+                      <span className="block text-sm font-bold">{city}</span>
+                      <span className="block text-[10px] text-white/80">{country}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* Sports discovery */}
+            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315EFB]">Live sport</p>
+                <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#111111]">Find your next game</h2>
+                <p className="mt-1 text-xs text-[#717171]">Browse major leagues and competitions. Listings appear when event and ticket information is available.</p>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+                {[
+                  { name: 'All Sports', slug: 'sports' },
+                  { name: 'MLB', slug: 'mlb' },
+                  { name: 'NFL', slug: 'nfl' },
+                  { name: 'NHL', slug: 'nhl' },
+                  { name: 'NBA', slug: 'nba' },
+                  { name: 'Premier League', slug: 'premier-league' },
+                  { name: 'Champions League', slug: 'champions-league' },
+                ].map(({ name, slug }) => (
+                  <button key={slug} onClick={() => handleNavigate('discover', slug)} className="rounded-xl border border-[#EAEAEA] px-3 py-4 text-left text-xs font-semibold text-[#111111] hover:border-[#315EFB] hover:text-[#315EFB] hover:bg-blue-50/40 transition-colors">
+                    {name}<span className="mt-1 block text-[10px] font-normal text-[#717171]">Explore events <span aria-hidden="true">→</span></span>
+                  </button>
+                ))}
+              </div>
+            </section>
             {/* Trending Events */}
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
               <div className="flex items-center justify-between">
