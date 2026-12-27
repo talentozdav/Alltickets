@@ -198,7 +198,21 @@ export default function App() {
       return;
     }
     if (filterCat) {
-      setSelectedCategory(filterCat);
+      const leagueSearch: Record<string, string> = {
+        mlb: 'MLB',
+        nfl: 'NFL',
+        nhl: 'NHL',
+        nba: 'NBA',
+        'premier-league': 'Premier League',
+        'champions-league': 'Champions League',
+      };
+      if (leagueSearch[filterCat]) {
+        setSelectedCategory('sports');
+        setSearchQuery(leagueSearch[filterCat]);
+      } else {
+        setSelectedCategory(filterCat);
+        if (filterCat === 'all') setSearchQuery('');
+      }
     }
     setCurrentView(view as any);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -485,48 +499,30 @@ export default function App() {
               </div>
             </section>
 
-            {/* Cinema Spotlight */}
-            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="bg-slate-900 rounded-3xl overflow-hidden border border-slate-800 text-white grid grid-cols-1 lg:grid-cols-12 items-stretch">
-                <div className="lg:col-span-7 p-8 sm:p-12 flex flex-col justify-between space-y-6">
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#315EFB]">
-                      <span>Cinema & Screenings</span>
-                      <span aria-hidden="true" className="text-slate-600">·</span>
-                      <span>Interactive Seat Selection</span>
+            {/* Cinema Spotlight — sourced from the live event catalog */}
+            {events.filter(event => event.categorySlug === 'cinema').slice(0, 1).map(cinemaEvent => (
+              <section key={cinemaEvent.id} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="bg-slate-950 rounded-3xl overflow-hidden text-white grid grid-cols-1 lg:grid-cols-12 items-stretch">
+                  <div className="lg:col-span-7 p-8 sm:p-12 flex flex-col justify-between gap-6">
+                    <div className="space-y-3">
+                      <div className="text-xs font-semibold uppercase tracking-widest text-[#8EA5FF]">Cinema & Screenings · Featured listing</div>
+                      <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{cinemaEvent.title}</h3>
+                      <p className="text-sm text-slate-300 leading-relaxed">
+                        {cinemaEvent.venue?.name || 'Venue details available on the event page'}
+                        {cinemaEvent.venue?.city ? ` · ${cinemaEvent.venue.city}` : ''}
+                        {` · ${formatDate(cinemaEvent.startTime)}`}
+                      </p>
                     </div>
-                    <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                      Gala Premiere: "The Glass Horizon" (70mm Laser)
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl">
-                      Select reserved auditorium seating with atomic seat locking at The Royal Lumière Cinema in London.
-                    </p>
-                  </div>
-                  <div className="pt-2 flex flex-wrap items-center gap-4">
-                    <button
-                      onClick={() => {
-                        const cinemaEvent = events.find(e => e.categorySlug === 'cinema') || events[0];
-                        if (cinemaEvent) handleSelectEvent(cinemaEvent);
-                      }}
-                      className="py-3 px-6 bg-[#315EFB] hover:bg-[#254bd6] text-white text-xs font-semibold rounded-xl transition-colors shadow-sm"
-                    >
-                      Select Cinema Seats & Showtimes
+                    <button onClick={() => handleSelectEvent(cinemaEvent)} className="self-start py-3 px-6 bg-[#315EFB] hover:bg-[#254bd6] text-white text-xs font-semibold rounded-xl transition-colors">
+                      View screening & tickets
                     </button>
-                    <span className="text-xs font-mono text-slate-400">
-                      Standard, Club & VIP Recliners
-                    </span>
+                  </div>
+                  <div className="lg:col-span-5 relative min-h-[240px] bg-slate-800">
+                    <img src={cinemaEvent.imageUrl} alt={cinemaEvent.title} loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />
                   </div>
                 </div>
-                <div className="lg:col-span-5 relative min-h-[280px]">
-                  <img
-                    src="/src/assets/images/cinema_film_premiere_1796004031092.jpg"
-                    alt="Cinema Premiere"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              </div>
-            </section>
+              </section>
+            ))}
 
             {/* VIP Approval Certificate Spotlight */}
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
