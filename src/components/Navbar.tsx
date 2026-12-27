@@ -77,39 +77,21 @@ export const Navbar: React.FC<NavbarProps> = ({
         </button>
 
         {/* ZONE 2: Concise Navigation Links */}
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#717171]">
-          <button
-            onClick={() => onNavigate('discover', 'concerts')}
-            className={`hover:text-[#111111] transition-colors whitespace-nowrap shrink-0 ${
-              currentView === 'discover' ? 'text-[#111111]' : ''
-            }`}
-          >
-            Concerts
-          </button>
-          <button
-            onClick={() => onNavigate('discover', 'cinema')}
-            className="hover:text-[#111111] transition-colors whitespace-nowrap shrink-0"
-          >
-            Cinema
-          </button>
-          <button
-            onClick={() => onNavigate('discover', 'sports')}
-            className="hover:text-[#111111] transition-colors whitespace-nowrap shrink-0"
-          >
-            Sports
-          </button>
-          <button
-            onClick={() => onNavigate('discover', 'all')}
-            className="hover:text-[#111111] transition-colors whitespace-nowrap shrink-0"
-          >
-            Discover
-          </button>
-          <button
-            onClick={() => onNavigate('vip-pricing')}
-            className="hover:text-[#315EFB] transition-colors whitespace-nowrap shrink-0 font-semibold text-[#315EFB]"
-          >
-            VIP Certificates
-          </button>
+
+        <nav aria-label="Primary navigation" className="hidden xl:flex items-center gap-4 text-[12px] font-semibold text-[#525252] whitespace-nowrap">
+          {[
+            { label: 'Sports', slug: 'sports' },
+            { label: 'Concerts', slug: 'concerts' },
+            { label: 'Theatre', slug: 'theatre' },
+            { label: 'MLB', slug: 'mlb' },
+            { label: 'NFL', slug: 'nfl' },
+            { label: 'NHL', slug: 'nhl' },
+            { label: 'NBA', slug: 'nba' },
+          ].map(({ label, slug }) => (
+            <button key={slug} onClick={() => onNavigate('discover', slug)} className="py-2 hover:text-[#315EFB] transition-colors">
+              {label}
+            </button>
+          ))}
         </nav>
 
         {/* ZONE 3: Tools, Wallet & Account */}
@@ -366,23 +348,23 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="md:hidden border-t border-[#EAEAEA] bg-white px-4 pt-3 pb-6 space-y-4">
-          <div className="grid grid-cols-2 gap-2 text-sm font-medium">
-            <button onClick={() => { onNavigate('discover', 'concerts'); setMobileMenuOpen(false); }} className="py-2 px-3 text-left rounded-lg bg-slate-50 text-[#111111]">
-              Concerts
-            </button>
-            <button onClick={() => { onNavigate('discover', 'cinema'); setMobileMenuOpen(false); }} className="py-2 px-3 text-left rounded-lg bg-slate-50 text-[#111111]">
-              Cinema
-            </button>
-            <button onClick={() => { onNavigate('discover', 'sports'); setMobileMenuOpen(false); }} className="py-2 px-3 text-left rounded-lg bg-slate-50 text-[#111111]">
-              Sports
-            </button>
-            <button onClick={() => { onNavigate('discover', 'festivals'); setMobileMenuOpen(false); }} className="py-2 px-3 text-left rounded-lg bg-slate-50 text-[#111111]">
-              Festivals
-            </button>
-            <button onClick={() => { onNavigate('vip-pricing'); setMobileMenuOpen(false); }} className="py-2 px-3 text-left rounded-lg bg-blue-50 text-[#315EFB] font-semibold">
-              VIP Certificates
-            </button>
-            <button onClick={() => { setMobileMenuOpen(false); onOpenAuth(); }} className="py-2 px-3 text-left rounded-lg bg-slate-100 text-[#111111] font-semibold">
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm font-medium">
+            {[
+              { label: 'Sports', slug: 'sports' },
+              { label: 'Concerts', slug: 'concerts' },
+              { label: 'Theatre', slug: 'theatre' },
+              { label: 'MLB', slug: 'mlb' },
+              { label: 'NFL', slug: 'nfl' },
+              { label: 'NHL', slug: 'nhl' },
+              { label: 'NBA', slug: 'nba' },
+            ].map(({ label, slug }) => (
+              <button key={slug} onClick={() => { onNavigate('discover', slug); setMobileMenuOpen(false); }} className="py-2.5 px-3 text-left rounded-lg bg-slate-50 text-[#111111] hover:bg-blue-50 hover:text-[#315EFB]">
+                {label}
+              </button>
+            ))}
+            <button onClick={() => { onNavigate('vip-pricing'); setMobileMenuOpen(false); }} className="py-2.5 px-3 text-left rounded-lg bg-blue-50 text-[#315EFB] font-semibold">VIP Certificates</button>
+            <button onClick={() => { setMobileMenuOpen(false); onOpenAuth(); }} className="py-2.5 px-3 text-left rounded-lg bg-slate-100 text-[#111111] font-semibold">
               {currentUser ? 'Account Settings' : 'Sign In / Register'}
             </button>
           </div>
