@@ -33,7 +33,7 @@ const leagues: League[] = [
   ].map(([name,slug])=>({name,slug})) },
 ];
 
-export function SportsDirectory({ onSelectTeam }: { onSelectTeam: (league: string, team: string) => void }) {
+export function SportsDirectory({ onSelectTeam }: { onSelectTeam: (league: string, team: string, teamName: string) => void }) {
   const [activeLeague, setActiveLeague] = useState('nba');
   const [query, setQuery] = useState('');
   const league = leagues.find((item) => item.id === activeLeague) || leagues[0];
@@ -63,7 +63,7 @@ export function SportsDirectory({ onSelectTeam }: { onSelectTeam: (league: strin
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
         {visibleTeams.map((team) => (
-          <button key={team.slug} type="button" onClick={() => onSelectTeam(league.id, team.slug)} className="group flex min-h-14 items-center justify-between gap-2 rounded-xl border border-[#EAEAEA] bg-white px-3 py-3 text-left text-xs font-semibold text-[#111111] transition-colors hover:border-[#315EFB] hover:bg-blue-50/40">
+          <button key={team.slug} type="button" onClick={() => onSelectTeam(league.id, team.slug, team.name)} className="group flex min-h-14 items-center justify-between gap-2 rounded-xl border border-[#EAEAEA] bg-white px-3 py-3 text-left text-xs font-semibold text-[#111111] transition-colors hover:border-[#315EFB] hover:bg-blue-50/40">
             <span>{team.name}</span><span aria-hidden="true" className="text-[#315EFB] opacity-60 group-hover:opacity-100">↗</span>
           </button>
         ))}
