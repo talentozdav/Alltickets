@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+
+# Keep private account, checkout and administrative areas out of search.
+Disallow: /api/
+Disallow: /checkout
+Disallow: /wallet
+Disallow: /admin
+Disallow: /organizer
+Disallow: /scanner
+
+Sitemap: https://alltickets.store/sitemap.xml
